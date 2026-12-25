@@ -1,0 +1,2859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ABC Pharmacy — Admin Panel</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Firebase App & Firestore SDK (Compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <!-- Shared Firebase Config -->
+  <script src="firebase-config.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Mobile-friendly enhancements */
+    html, body {
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .overflow-x-auto {
+      -webkit-overflow-scrolling: touch;
+    }
+    @media (max-width: 640px) {
+      input, select, textarea {
+        font-size: 16px !important; /* Prevents iOS/Android auto-zoom on focus */
+      }
+    }
+
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+
+    /* Dedicated Print Styles: Print ONLY the top-level #print-root invoice */
+    @media print {
+      @page {
+        margin: 10mm;
+        size: auto;
+      }
+      body {
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body > *:not(#print-root) {
+        display: none !important;
+      }
+      #print-root {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      #print-root table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        font-size: 10px !important;
+      }
+      #print-root th,
+      #print-root td {
+        padding: 4px 3px !important;
+        white-space: nowrap !important;
+      }
+      #print-root td.print-wrap {
+        white-space: normal !important;
+        max-width: 130px !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen">
+
+  <!-- ==================== DEDICATED TOP-LEVEL PRINT CONTAINER ==================== -->
+  <div id="print-root" class="hidden"></div>
+
+  <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
+  <div id="toast-container" class="fixed top-3 left-3 right-3 sm:left-auto sm:right-4 sm:top-4 z-50 flex flex-col gap-2 sm:max-w-sm pointer-events-none no-print"></div>
+
+  <!-- ==================== 2. ADMIN LOGIN SCREEN (admin.html) ==================== -->
+  <div id="admin-login-view" class="hidden min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden animate-fade-in">
+      <div class="bg-gradient-to-r from-slate-800 to-indigo-700 p-6 text-white text-center">
+        <div class="w-12 h-12 bg-white/15 rounded-xl flex items-center justify-center mx-auto mb-3">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+          </svg>
+        </div>
+        <h1 class="text-2xl font-bold tracking-tight">Admin Panel Login</h1>
+        <p class="text-indigo-200 text-xs mt-1">ABC Pharmacy — Administrator Portal</p>
+      </div>
+
+      <div class="p-6 sm:p-8">
+        <form id="admin-login-form" class="space-y-4">
+          <div>
+            <label for="admin-username" class="block text-sm font-medium text-slate-700 mb-1">Admin Username</label>
+            <input type="text" id="admin-username" required autocomplete="username" placeholder="Enter admin username" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />
+          </div>
+          <div>
+            <label for="admin-password" class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+            <input type="password" id="admin-password" required autocomplete="current-password" placeholder="Enter admin password" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />
+          </div>
+          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-4 rounded-xl shadow-sm transition cursor-pointer">
+            Sign In to Admin Panel
+          </button>
+        </form>
+
+        <!-- <div class="mt-5 p-3.5 bg-indigo-50/70 rounded-xl border border-indigo-100 flex items-center justify-between gap-2">
+          <div class="text-xs text-slate-600">
+            <span class="font-semibold text-indigo-900 block">Default Admin:</span>
+            <code>admin</code> / <code>admin123</code>
+          </div>
+          <button type="button" onclick="fillAdminDemo()" class="px-3 py-1.5 rounded-lg bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold transition cursor-pointer">
+            Fill Admin Demo
+          </button>
+        </div> -->
+
+        <div class="mt-5 text-center">
+          <button type="button" onclick="goToPortal()" class="text-xs font-medium text-slate-500 hover:text-indigo-600 transition cursor-pointer">
+            &larr; Back to Portal Selection
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. ADMIN DASHBOARD SHELL ==================== -->
+  <div id="admin-app-view" class="hidden min-h-screen flex flex-col bg-slate-50">
+    <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 no-print">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+            </svg>
+          </div>
+          <div>
+            <span class="font-bold text-white text-base sm:text-lg leading-tight block">ABC Admin Panel</span>
+            <span class="text-xs text-indigo-300 hidden sm:block">Full Inventory, User &amp; Billing Control</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- <button type="button" onclick="goToPortal()" class="px-3 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 transition cursor-pointer">
+            Switch Panel
+          </button> -->
+          <div class="hidden sm:flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700">
+            <span class="text-xs font-semibold text-white">Administrator</span>
+            <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-500/30 text-indigo-200">Admin</span>
+          </div>
+          <button type="button" onclick="logoutAdmin()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-rose-200 bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/30 transition cursor-pointer">
+            Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 flex flex-col md:flex-row gap-4 md:gap-6">
+      <aside class="w-full md:w-64 shrink-0 no-print">
+        <nav id="admin-sidebar-nav" class="bg-white rounded-2xl border border-slate-200 p-2 shadow-sm flex md:flex-col gap-1.5 overflow-x-auto no-scrollbar md:overflow-visible md:sticky md:top-20"></nav>
+      </aside>
+      <main id="admin-main-content" class="flex-1 min-w-0 animate-fade-in"></main>
+    </div>
+  </div>
+
+  <!-- ==================== EDIT MEDICINE MODAL (ADMIN) ==================== -->
+  <div id="edit-med-modal" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto no-print">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl max-h-[90vh] overflow-y-auto my-auto animate-fade-in">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <h3 class="font-bold text-slate-800">Edit Medicine</h3>
+        <button type="button" onclick="closeEditMedicineModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="edit-med-form" class="p-6 space-y-4">
+        <input type="hidden" id="edit-med-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Medicine Name *</label>
+            <input type="text" id="edit-med-name" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Pack *</label>
+            <input type="text" id="edit-med-pack" required placeholder="e.g. 10 Tabs, Strip" oninput="autoFillPcsPerPack('edit-med-pack', 'edit-med-pcs')" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Pcs / Pack *</label>
+            <input type="number" id="edit-med-pcs" min="1" step="1" required value="10" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Mfg</label>
+            <input type="text" id="edit-med-mfg" placeholder="e.g. Cipla" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Batch</label>
+            <input type="text" id="edit-med-batch" placeholder="e.g. B-101" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">ExpDt</label>
+            <input type="text" id="edit-med-expdt" placeholder="e.g. 12/2027" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">HSN</label>
+            <input type="text" id="edit-med-hsn" placeholder="e.g. 30049099" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-6 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Qty (Packs) *</label>
+            <input type="number" id="edit-med-qty" min="0" step="1" required oninput="updateEditMedTotal()" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Loose Pcs *</label>
+            <input type="number" id="edit-med-loose" min="0" step="1" required value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">MRP (₹) *</label>
+            <input type="number" id="edit-med-mrp" min="0.01" step="0.01" required oninput="updateEditMedTotal()" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Disc% *</label>
+            <input type="number" id="edit-med-disc" min="0" max="100" step="0.01" required oninput="updateEditMedTotal()" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">GST% *</label>
+            <input type="number" id="edit-med-gst" min="0" max="100" step="0.01" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Total (₹)</label>
+            <input type="text" id="edit-med-total" readonly class="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-800 font-bold text-xs outline-none" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeEditMedicineModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition cursor-pointer">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRMATION MODAL ==================== -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-6 animate-fade-in">
+      <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+        </svg>
+      </div>
+      <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Confirm Action</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 mt-1">Are you sure you want to proceed?</p>
+      <div class="flex justify-end gap-2 mt-6">
+        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">Cancel</button>
+        <button type="button" id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition cursor-pointer">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PRINTABLE BILL / INVOICE MODAL ==================== -->
+  <div id="bill-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[92vh] overflow-y-auto my-auto animate-fade-in">
+      <!-- Modal Action Bar (Hidden in Print) -->
+      <div class="sticky top-0 z-10 px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 no-print">
+        <h3 class="font-bold text-slate-800 flex items-center gap-2">
+          <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          Pharmacy Invoice Preview
+        </h3>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="printCurrentBill()"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" />
+            </svg>
+            Print Bill
+          </button>
+          <button type="button" onclick="closeBillModal()" class="p-2 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-200/60 transition cursor-pointer">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Printable Invoice Area -->
+      <div id="printable-bill-area" class="p-4 sm:p-8 bg-white text-slate-800"></div>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION JAVASCRIPT ==================== -->
+  <script>
+    /**
+     * ABC Pharmacy — Dual-Panel (Admin & User) Management & GST Billing System
+     * Features:
+     *  - Batch-wise Medicine Inventory (same name + different batch = separate row)
+     *  - Stock Requests -> Medicine Buy verification workflow
+     *  - Approved Stock Requests hide action buttons
+     *  - Deleting a Medicine Buy record automatically deletes its linked Stock Request
+     *  - Safe storage & resilient routing fallbacks for any browser or sandboxed iframe
+     */
+
+    const STORAGE_KEYS = {
+      MEDICINES: 'abc_v2_medicines',
+      USERS: 'abc_v2_users',
+      BILLS: 'abc_v2_bills',
+      STOCK_REQUESTS: 'abc_v2_stock_requests',
+      MEDICINE_BUY: 'abc_v2_medicine_buy',
+      STORE_SETTINGS: 'abc_v2_store_settings'
+    };
+
+    const SESSION_KEYS = {
+      ADMIN: 'abc_v2_admin_session',
+      USER: 'abc_v2_user_session'
+    };
+
+    const DEFAULT_STORE_SETTINGS = {
+      storeName: 'ABC Pharmacy',
+      gstin: '19ABCDE1234F1Z5',
+      phone: '+91 98765 43210',
+      dlNo: 'WB/KOL/20B/12345, 21B/12346'
+    };
+
+    const memoryLocal = {};
+    const memorySession = {};
+
+    let state = {
+      adminLoggedIn: false,
+      currentUser: null,
+      adminTab: 'overview',
+      userTab: 'stock',
+      adminSearch: '',
+      userSearch: '',
+      checkoutCart: [],
+      revealedPasswords: {}
+    };
+
+    /* ==================== FIREBASE FIRESTORE CONFIGURATION ==================== */
+    // STEP 1: Replace the placeholder values below with your Firebase Web App Config
+    // (Firebase Console -> Project Settings -> Your Apps -> Web App)
+    const PAGE_MODE = 'admin';
+    const firebaseConfig = window.ABC_FIREBASE_CONFIG || {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    let db = null;
+    let isCloudEnabled = false;
+    const dbCache = {};
+
+    function initFirestore() {
+      if (
+        typeof firebase !== 'undefined' &&
+        firebaseConfig.apiKey &&
+        firebaseConfig.apiKey !== "YOUR_API_KEY"
+      ) {
+        try {
+          if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+          }
+          db = firebase.firestore();
+          isCloudEnabled = true;
+          console.log('Firebase Firestore connected.');
+        } catch (err) {
+          console.error('Firebase init failed, falling back to localStorage:', err);
+        }
+      } else {
+        console.warn('Firebase config placeholders detected. Running in local browser storage mode until config is added.');
+      }
+    }
+
+    /* ==================== SAFE STORAGE & FIRESTORE HELPERS ==================== */
+
+    function safeLocalGet(key) {
+      try {
+        return window.localStorage.getItem(key);
+      } catch (e) {
+        return Object.prototype.hasOwnProperty.call(memoryLocal, key) ? memoryLocal[key] : null;
+      }
+    }
+
+    function safeLocalSet(key, val) {
+      try {
+        window.localStorage.setItem(key, val);
+      } catch (e) {
+        memoryLocal[key] = val;
+      }
+    }
+
+    function safeSessionGet(key) {
+      try {
+        return window.sessionStorage.getItem(key);
+      } catch (e) {
+        return Object.prototype.hasOwnProperty.call(memorySession, key) ? memorySession[key] : null;
+      }
+    }
+
+    function safeSessionSet(key, val) {
+      try {
+        window.sessionStorage.setItem(key, val);
+      } catch (e) {
+        memorySession[key] = val;
+      }
+    }
+
+    function safeSessionRemove(key) {
+      try {
+        window.sessionStorage.removeItem(key);
+      } catch (e) {
+        delete memorySession[key];
+      }
+    }
+
+    function getData(key, fallback) {
+      if (fallback === undefined) fallback = [];
+      if (Object.prototype.hasOwnProperty.call(dbCache, key)) {
+        return dbCache[key];
+      }
+      try {
+        const raw = safeLocalGet(key);
+        const parsed = raw ? JSON.parse(raw) : fallback;
+        dbCache[key] = parsed;
+        return parsed;
+      } catch (e) {
+        console.error('Error reading storage key:', key, e);
+        return fallback;
+      }
+    }
+
+    function setData(key, value) {
+      dbCache[key] = value;
+      try {
+        safeLocalSet(key, JSON.stringify(value));
+      } catch (e) {
+        console.error('Error writing storage key:', key, e);
+      }
+
+      // Sync to Firebase Firestore Cloud Database
+      if (isCloudEnabled && db) {
+        db.collection('abc_data').doc(key).set({
+          payload: value,
+          updatedAt: new Date().toISOString()
+        }).catch(function (err) {
+          console.error('Firestore write failed for ' + key + ':', err);
+          showToast('Cloud sync failed. Check internet or Firestore rules.', 'error');
+        });
+      }
+    }
+
+    function refreshActivePanelUI() {
+      if (PAGE_MODE === 'admin' && state.adminLoggedIn) {
+        renderAdminSidebar();
+        renderAdminTab();
+      } else if (PAGE_MODE === 'user' && state.currentUser) {
+        const users = getData(STORAGE_KEYS.USERS, []);
+        const stillValid = users.find(function (u) { return u.id === state.currentUser.id; });
+        if (!stillValid) {
+          logoutUser();
+          showToast('Your account was removed by Admin.', 'error');
+          return;
+        }
+        renderUserSidebar();
+        renderUserTab();
+      }
+    }
+
+    async function loadAndSubscribeFirestore() {
+      if (!isCloudEnabled || !db) return;
+
+      const keys = Object.values(STORAGE_KEYS);
+
+      // 1. Initial load from Firestore so every device starts with live cloud data
+      await Promise.all(keys.map(async function (key) {
+        try {
+          const doc = await db.collection('abc_data').doc(key).get();
+          if (doc.exists && doc.data() && doc.data().payload !== undefined) {
+            dbCache[key] = doc.data().payload;
+            safeLocalSet(key, JSON.stringify(doc.data().payload));
+          }
+        } catch (err) {
+          console.error('Initial Firestore load error for ' + key + ':', err);
+        }
+      }));
+
+      // 2. Real-time sync listener across all devices
+      keys.forEach(function (key) {
+        db.collection('abc_data').doc(key).onSnapshot(function (doc) {
+          if (doc.exists && doc.data() && doc.data().payload !== undefined) {
+            const incoming = doc.data().payload;
+            const incomingStr = JSON.stringify(incoming);
+            const currentStr = JSON.stringify(dbCache[key]);
+            if (incomingStr !== currentStr) {
+              dbCache[key] = incoming;
+              safeLocalSet(key, incomingStr);
+              refreshActivePanelUI();
+            }
+          }
+        }, function (err) {
+          console.error('Firestore listener error for ' + key + ':', err);
+        });
+      });
+    }
+
+    /* ==================== UTILITY FUNCTIONS ==================== */
+
+    function formatCurrency(amount) {
+      const num = Number(amount) || 0;
+      return '₹' + num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function formatDateTime(isoString) {
+      try {
+        const d = new Date(isoString);
+        return d.toLocaleString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true
+        });
+      } catch (e) {
+        return String(isoString || '');
+      }
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function generateId(prefix) {
+      return prefix + '-' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substring(2, 5).toUpperCase();
+    }
+
+    function showToast(message, type) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      const styles = {
+        success: 'bg-emerald-600 text-white border-emerald-700',
+        error: 'bg-rose-600 text-white border-rose-700',
+        info: 'bg-slate-800 text-white border-slate-900',
+        indigo: 'bg-indigo-600 text-white border-indigo-700'
+      };
+      toast.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium animate-fade-in ' + (styles[type] || styles.info);
+      toast.innerHTML = '<span>' + escapeHtml(message) + '</span>';
+      container.appendChild(toast);
+      setTimeout(function () {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(function () { toast.remove(); }, 250);
+      }, 3200);
+    }
+
+    /* ==================== PACK & LOOSE PIECES HELPERS ==================== */
+
+    function parsePcsFromPack(packStr) {
+      if (!packStr) return 10;
+      const match = String(packStr).match(/\d+/);
+      const parsed = match ? parseInt(match[0], 10) : 10;
+      return (!isNaN(parsed) && parsed >= 1) ? parsed : 10;
+    }
+
+    function autoFillPcsPerPack(packInputId, pcsInputId) {
+      const packEl = document.getElementById(packInputId);
+      const pcsEl = document.getElementById(pcsInputId);
+      if (!packEl || !pcsEl) return;
+      const match = String(packEl.value || '').match(/\d+/);
+      if (match) {
+        const val = parseInt(match[0], 10);
+        if (!isNaN(val) && val >= 1) {
+          pcsEl.value = val;
+        }
+      }
+    }
+
+    function getTotalAvailablePieces(med) {
+      const pcsPerPack = Math.max(1, parseInt(med.pcsPerPack, 10) || 10);
+      const packs = Math.max(0, parseInt(med.quantity, 10) || 0);
+      const loose = Math.max(0, parseInt(med.loosePieces, 10) || 0);
+      return (packs * pcsPerPack) + loose;
+    }
+
+    function setStockFromTotalPieces(med, totalPcs) {
+      const pcsPerPack = Math.max(1, parseInt(med.pcsPerPack, 10) || 10);
+      const safeTotal = Math.max(0, Math.floor(Number(totalPcs) || 0));
+      med.quantity = Math.floor(safeTotal / pcsPerPack);
+      med.loosePieces = safeTotal % pcsPerPack;
+    }
+
+    function formatStockDisplay(med) {
+      const qty = Number(med.quantity) || 0;
+      const loose = Number(med.loosePieces) || 0;
+      if (loose > 0) {
+        return qty + ' Pk + ' + loose + ' Pcs';
+      }
+      return qty + ' Pk';
+    }
+
+    function normalizeMedicine(m) {
+      const mrp = Number(m.mrp !== undefined ? m.mrp : m.price) || 0;
+      const quantity = Math.max(0, parseInt(m.quantity, 10) || 0);
+      const pack = m.pack || m.unit || '10 Tabs';
+      const pcsPerPack = (m.pcsPerPack !== undefined && m.pcsPerPack !== null && Number(m.pcsPerPack) >= 1)
+        ? parseInt(m.pcsPerPack, 10)
+        : parsePcsFromPack(pack);
+      const loosePieces = Math.max(0, parseInt(m.loosePieces, 10) || 0);
+      const discPercent = (m.discPercent !== undefined && m.discPercent !== null) ? Number(m.discPercent) : 22;
+      const gstPercent = (m.gstPercent !== undefined && m.gstPercent !== null) ? Number(m.gstPercent) : 12;
+      return {
+        id: m.id || generateId('MED'),
+        name: m.name || 'Unnamed Medicine',
+        quantity: quantity,
+        loosePieces: loosePieces,
+        pack: pack,
+        pcsPerPack: pcsPerPack,
+        mfg: m.mfg || '',
+        batch: m.batch || '',
+        expDt: m.expDt || '',
+        hsn: m.hsn || '',
+        discPercent: discPercent,
+        gstPercent: gstPercent,
+        mrp: mrp,
+        total: (quantity * mrp) * (1 - discPercent / 100),
+        addedBy: m.addedBy || 'admin',
+        updatedAt: m.updatedAt || new Date().toISOString()
+      };
+    }
+
+    function getMedicines() {
+      return getData(STORAGE_KEYS.MEDICINES, []).map(normalizeMedicine);
+    }
+
+    function getStoreSettings() {
+      const saved = getData(STORAGE_KEYS.STORE_SETTINGS, null);
+      return Object.assign({}, DEFAULT_STORE_SETTINGS, saved || {});
+    }
+
+    function calculateItemUnitRate(item) {
+      const mrp = Number(item.mrp !== undefined ? item.mrp : item.price) || 0;
+      if (item.saleMode === 'piece') {
+        const pcsPerPack = Math.max(1, parseInt(item.pcsPerPack, 10) || 10);
+        return mrp / pcsPerPack;
+      }
+      return mrp;
+    }
+
+    function calculateItemGross(item) {
+      const qty = Number(item.qty) || 0;
+      return calculateItemUnitRate(item) * qty;
+    }
+
+    function calculateCartTotals(items) {
+      let grossTotal = 0;
+      let totalDiscount = 0;
+      let totalTaxable = 0;
+      let cgstAmt = 0;
+      let sgstAmt = 0;
+      let netAmt = 0;
+
+      (items || []).forEach(function (item) {
+        const discPercent = (item.discPercent !== undefined && item.discPercent !== null) ? Number(item.discPercent) : 22;
+        const gstPercent = (item.gstPercent !== undefined && item.gstPercent !== null) ? Number(item.gstPercent) : 5;
+
+        const gross = calculateItemGross(item);
+        const discAmt = gross * (discPercent / 100);
+        const net = gross - discAmt;
+        const taxable = net / (1 + gstPercent / 100);
+        const gstAmt = net - taxable;
+
+        grossTotal += gross;
+        totalDiscount += discAmt;
+        totalTaxable += taxable;
+        cgstAmt += gstAmt / 2;
+        sgstAmt += gstAmt / 2;
+        netAmt += net;
+      });
+
+      return {
+        grossTotal: grossTotal,
+        totalDiscount: totalDiscount,
+        totalTaxable: totalTaxable,
+        cgstAmt: cgstAmt,
+        sgstAmt: sgstAmt,
+        netAmt: netAmt
+      };
+    }
+
+    function seedInitialData() {
+      const meds = getData(STORAGE_KEYS.MEDICINES, null);
+      if (!meds || meds.length === 0) {
+        setData(STORAGE_KEYS.MEDICINES, [
+          { id: 'MED-101', name: 'Paracetamol 500mg', quantity: 120, loosePieces: 0, pack: '10 Tabs', pcsPerPack: 10, mfg: 'GSK', batch: 'B-101', expDt: '08/2028', hsn: '30049099', discPercent: 22, gstPercent: 12, mrp: 25.00, addedBy: 'admin', updatedAt: new Date().toISOString() },
+          { id: 'MED-102', name: 'Amoxicillin 250mg', quantity: 50, loosePieces: 0, pack: '10 Caps', pcsPerPack: 10, mfg: 'Cipla', batch: 'B-204', expDt: '11/2027', hsn: '30041030', discPercent: 22, gstPercent: 12, mrp: 85.00, addedBy: 'admin', updatedAt: new Date().toISOString() },
+          { id: 'MED-103', name: 'Cetirizine 10mg', quantity: 15, loosePieces: 0, pack: '10 Tabs', pcsPerPack: 10, mfg: 'Sun Pharma', batch: 'B-309', expDt: '05/2028', hsn: '30049099', discPercent: 22, gstPercent: 12, mrp: 30.00, addedBy: 'admin', updatedAt: new Date().toISOString() },
+          { id: 'MED-104', name: 'Pantoprazole 40mg', quantity: 80, loosePieces: 0, pack: '15 Tabs', pcsPerPack: 15, mfg: 'Alkem', batch: 'B-415', expDt: '02/2029', hsn: '30049099', discPercent: 22, gstPercent: 12, mrp: 65.00, addedBy: 'admin', updatedAt: new Date().toISOString() },
+          { id: 'MED-105', name: 'Azithromycin 500mg', quantity: 40, loosePieces: 0, pack: '5 Tabs', pcsPerPack: 5, mfg: 'Abbott', batch: 'B-502', expDt: '09/2028', hsn: '30042019', discPercent: 22, gstPercent: 12, mrp: 120.00, addedBy: 'admin', updatedAt: new Date().toISOString() }
+        ]);
+      }
+
+      const users = getData(STORAGE_KEYS.USERS, null);
+      if (!users || users.length === 0) {
+        setData(STORAGE_KEYS.USERS, [
+          {
+            id: 'USR-DEFAULT',
+            fullName: 'Counter Staff',
+            username: 'staff1',
+            password: '1234',
+            createdAt: new Date().toISOString()
+          }
+        ]);
+      }
+
+      if (!safeLocalGet(STORAGE_KEYS.BILLS)) {
+        setData(STORAGE_KEYS.BILLS, []);
+      }
+      if (!safeLocalGet(STORAGE_KEYS.STOCK_REQUESTS)) {
+        setData(STORAGE_KEYS.STOCK_REQUESTS, []);
+      }
+      if (!safeLocalGet(STORAGE_KEYS.MEDICINE_BUY)) {
+        setData(STORAGE_KEYS.MEDICINE_BUY, []);
+      }
+      if (!safeLocalGet(STORAGE_KEYS.STORE_SETTINGS)) {
+        setData(STORAGE_KEYS.STORE_SETTINGS, DEFAULT_STORE_SETTINGS);
+      }
+    }
+
+    /* ==================== CLEAN PAGE VIEW MANAGEMENT (NO HASH URLS) ==================== */
+
+    function hideAllViews() {
+      ['admin-login-view', 'user-login-view', 'admin-app-view', 'user-app-view'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      });
+    }
+
+    function goToPortal() {
+      window.location.href = 'index.html';
+    }
+
+    function handleRoute() {
+      hideAllViews();
+
+      if (PAGE_MODE === 'admin') {
+        if (state.adminLoggedIn) {
+          const appView = document.getElementById('admin-app-view');
+          if (appView) appView.classList.remove('hidden');
+          renderAdminSidebar();
+          renderAdminTab();
+        } else {
+          const loginView = document.getElementById('admin-login-view');
+          if (loginView) loginView.classList.remove('hidden');
+        }
+      } else if (PAGE_MODE === 'user') {
+        if (state.currentUser) {
+          const appView = document.getElementById('user-app-view');
+          if (appView) appView.classList.remove('hidden');
+          const navName = document.getElementById('user-nav-name');
+          if (navName) navName.textContent = state.currentUser.fullName;
+          renderUserSidebar();
+          renderUserTab();
+        } else {
+          const loginView = document.getElementById('user-login-view');
+          if (loginView) loginView.classList.remove('hidden');
+        }
+      }
+    }
+
+    window.addEventListener('storage', function (e) {
+      if (Object.values(STORAGE_KEYS).indexOf(e.key) !== -1) {
+        try {
+          if (e.newValue) {
+            dbCache[e.key] = JSON.parse(e.newValue);
+          }
+        } catch (err) {
+          console.error('Error syncing tab storage:', err);
+        }
+        refreshActivePanelUI();
+      }
+    });
+
+    /* ==================== AUTHENTICATION ==================== */
+
+    function fillAdminDemo() {
+      document.getElementById('admin-username').value = 'admin';
+      document.getElementById('admin-password').value = 'admin123';
+    }
+
+    function fillUserDemo() {
+      document.getElementById('user-username').value = 'staff1';
+      document.getElementById('user-password').value = '1234';
+    }
+
+    function logoutAdmin() {
+      state.adminLoggedIn = false;
+      safeSessionRemove(SESSION_KEYS.ADMIN);
+      const u = document.getElementById('admin-username');
+      const p = document.getElementById('admin-password');
+      if (u) u.value = '';
+      if (p) p.value = '';
+      showToast('Logged out from Admin Panel.', 'info');
+      handleRoute();
+    }
+
+    function logoutUser() {
+      state.currentUser = null;
+      state.checkoutCart = [];
+      safeSessionRemove(SESSION_KEYS.USER);
+      const u = document.getElementById('user-username');
+      const p = document.getElementById('user-password');
+      if (u) u.value = '';
+      if (p) p.value = '';
+      showToast('Logged out from User Panel.', 'info');
+      handleRoute();
+    }
+
+    /* ==================== ADMIN PANEL NAVIGATION & VIEWS ==================== */
+
+    function switchAdminTab(tab) {
+      state.adminTab = tab;
+      state.adminSearch = '';
+      renderAdminSidebar();
+      renderAdminTab();
+    }
+
+    function renderAdminSidebar() {
+      const nav = document.getElementById('admin-sidebar-nav');
+      if (!nav) return;
+      const pendingRequestsCount = getData(STORAGE_KEYS.STOCK_REQUESTS, []).filter(function (r) { return r.status === 'Pending'; }).length;
+      const pendingBuyCount = getData(STORAGE_KEYS.MEDICINE_BUY, []).filter(function (b) { return b.status === 'Pending Check'; }).length;
+
+      const items = [
+        { id: 'overview', label: 'Dashboard Overview', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />' },
+        { id: 'inventory', label: 'Medicine Inventory', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />' },
+        { id: 'stock-requests', label: 'Stock Requests', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />' },
+        { id: 'medicine-buy', label: 'Medicine Buy', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />' },
+        { id: 'users', label: 'Create & Manage Users', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />' },
+        { id: 'bills', label: 'All Bills & Checkout', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z" />' }
+      ];
+
+      nav.innerHTML = items.map(function (item) {
+        const isActive = state.adminTab === item.id;
+        let badgeCount = 0;
+        if (item.id === 'stock-requests') badgeCount = pendingRequestsCount;
+        if (item.id === 'medicine-buy') badgeCount = pendingBuyCount;
+
+        const btnClass = isActive
+          ? 'bg-indigo-600 text-white shadow-sm'
+          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900';
+        const badgeClass = isActive
+          ? 'bg-amber-400 text-slate-900'
+          : 'bg-amber-100 text-amber-800';
+        return '<button type="button" onclick="switchAdminTab(\'' + item.id + '\')" class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition cursor-pointer ' + btnClass + '">' +
+          '<span class="flex items-center gap-3">' +
+            '<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">' + item.icon + '</svg>' +
+            '<span>' + item.label + '</span>' +
+          '</span>' +
+          (badgeCount > 0 ? '<span class="px-2 py-0.5 text-[11px] font-bold rounded-full ' + badgeClass + '">' + badgeCount + '</span>' : '') +
+        '</button>';
+      }).join('');
+    }
+
+    function renderAdminTab() {
+      const container = document.getElementById('admin-main-content');
+      if (!container) return;
+      switch (state.adminTab) {
+        case 'overview': renderAdminOverview(container); break;
+        case 'inventory': renderAdminInventory(container); break;
+        case 'stock-requests': renderAdminStockRequests(container); break;
+        case 'medicine-buy': renderAdminMedicineBuy(container); break;
+        case 'users': renderAdminUsers(container); break;
+        case 'bills': renderAdminBills(container); break;
+        default: renderAdminOverview(container); break;
+      }
+    }
+
+    function renderAdminOverview(container) {
+      const meds = getMedicines();
+      const users = getData(STORAGE_KEYS.USERS, []);
+      const stockRequests = getData(STORAGE_KEYS.STOCK_REQUESTS, []);
+      const pendingRequestsCount = stockRequests.filter(function (r) { return r.status === 'Pending'; }).length;
+      const medicineBuys = getData(STORAGE_KEYS.MEDICINE_BUY, []);
+      const pendingBuyCount = medicineBuys.filter(function (b) { return b.status === 'Pending Check'; }).length;
+      const bills = getData(STORAGE_KEYS.BILLS, []);
+      const store = getStoreSettings();
+
+      const totalStockPacks = meds.reduce(function (sum, m) { return sum + (Number(m.quantity) || 0); }, 0);
+      const totalRevenue = bills.reduce(function (sum, b) { return sum + (Number(b.netAmt !== undefined ? b.netAmt : b.finalTotal) || 0); }, 0);
+      const lowStockMeds = meds.filter(function (m) { return m.quantity <= 15; });
+
+      const lowStockHtml = lowStockMeds.length === 0
+        ? '<p class="text-sm text-slate-500 text-center py-6">All medicines are well stocked.</p>'
+        : '<div class="divide-y divide-slate-100">' + lowStockMeds.map(function (m) {
+            const outOfStock = getTotalAvailablePieces(m) === 0;
+            const badgeCls = outOfStock ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700';
+            const badgeTxt = outOfStock ? 'Out of Stock' : formatStockDisplay(m) + ' left';
+            return '<div class="py-2.5 flex items-center justify-between gap-2">' +
+              '<div>' +
+                '<div class="text-sm font-semibold text-slate-800">' + escapeHtml(m.name) + '</div>' +
+                '<div class="text-xs text-slate-500">' + escapeHtml(m.mfg || '—') + ' &bull; Batch: ' + escapeHtml(m.batch || '—') + ' &bull; MRP ' + formatCurrency(m.mrp) + '</div>' +
+              '</div>' +
+              '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold ' + badgeCls + '">' + badgeTxt + '</span>' +
+            '</div>';
+          }).join('') + '</div>';
+
+      const recentBillsHtml = bills.length === 0
+        ? '<p class="text-sm text-slate-500 text-center py-6">No bills generated yet.</p>'
+        : '<div class="divide-y divide-slate-100">' + bills.slice(0, 5).map(function (b) {
+            const net = Number(b.netAmt !== undefined ? b.netAmt : b.finalTotal) || 0;
+            return '<div class="py-2.5 flex items-center justify-between gap-2">' +
+              '<div>' +
+                '<div class="text-sm font-semibold text-slate-800">' + escapeHtml(b.borrowerName) + '</div>' +
+                '<div class="text-xs text-slate-500">' + escapeHtml(b.id) + ' &bull; By ' + escapeHtml(b.billedBy) + '</div>' +
+              '</div>' +
+              '<div class="text-right">' +
+                '<div class="text-sm font-bold text-indigo-700">' + formatCurrency(net) + '</div>' +
+                '<button type="button" onclick="openBillModal(\'' + escapeHtml(b.id) + '\')" class="text-[11px] text-emerald-600 hover:underline font-semibold cursor-pointer">Print Bill</button>' +
+              '</div>' +
+            '</div>';
+          }).join('') + '</div>';
+
+      container.innerHTML =
+        '<div class="space-y-6">' +
+          '<div>' +
+            '<h2 class="text-xl sm:text-2xl font-bold text-slate-900">Admin Dashboard Overview</h2>' +
+            '<p class="text-sm text-slate-500 mt-0.5">Live metrics synced with User Panel activity.</p>' +
+          '</div>' +
+
+          '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">' +
+            '<div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">' +
+              '<div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Medicines</div>' +
+              '<div class="text-3xl font-extrabold text-slate-900 mt-2">' + meds.length + '</div>' +
+              '<div class="text-xs text-indigo-600 font-medium mt-1">Batch entries in catalog</div>' +
+            '</div>' +
+
+            '<div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">' +
+              '<div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Stock Packs</div>' +
+              '<div class="text-3xl font-extrabold text-indigo-600 mt-2">' + totalStockPacks + '</div>' +
+              '<div class="text-xs text-slate-500 mt-1">' + lowStockMeds.length + ' low stock (&le; 15)</div>' +
+            '</div>' +
+
+            '<div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">' +
+              '<div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Users</div>' +
+              '<div class="text-3xl font-extrabold text-slate-900 mt-2">' + users.length + '</div>' +
+              '<div class="text-xs text-slate-500 mt-1">Active staff accounts</div>' +
+            '</div>' +
+
+            '<div onclick="switchAdminTab(\'stock-requests\')" class="bg-white p-5 rounded-2xl border ' + (pendingRequestsCount > 0 ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200') + ' shadow-sm hover:shadow-md transition cursor-pointer">' +
+              '<div class="flex items-center justify-between">' +
+                '<div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pending Stock Requests</div>' +
+                '<span class="text-xs font-semibold text-indigo-600">Review &rarr;</span>' +
+              '</div>' +
+              '<div class="text-3xl font-extrabold ' + (pendingRequestsCount > 0 ? 'text-amber-600' : 'text-slate-900') + ' mt-2">' + pendingRequestsCount + '</div>' +
+              '<div class="text-xs text-slate-500 mt-1">' + stockRequests.length + ' total requests</div>' +
+            '</div>' +
+
+            '<div onclick="switchAdminTab(\'medicine-buy\')" class="bg-white p-5 rounded-2xl border ' + (pendingBuyCount > 0 ? 'border-indigo-300 bg-indigo-50/40' : 'border-slate-200') + ' shadow-sm hover:shadow-md transition cursor-pointer">' +
+              '<div class="flex items-center justify-between">' +
+                '<div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pending Medicine Buy</div>' +
+                '<span class="text-xs font-semibold text-indigo-600">Verify &rarr;</span>' +
+              '</div>' +
+              '<div class="text-3xl font-extrabold ' + (pendingBuyCount > 0 ? 'text-indigo-600' : 'text-slate-900') + ' mt-2">' + pendingBuyCount + '</div>' +
+              '<div class="text-xs text-slate-500 mt-1">' + medicineBuys.length + ' total buy orders</div>' +
+            '</div>' +
+
+            '<div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">' +
+              '<div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Bills</div>' +
+              '<div class="text-3xl font-extrabold text-slate-900 mt-2">' + bills.length + '</div>' +
+              '<div class="text-xs text-slate-500 mt-1">Completed checkouts</div>' +
+            '</div>' +
+
+            '<div class="bg-gradient-to-br from-slate-800 to-indigo-700 p-5 rounded-2xl shadow-sm text-white sm:col-span-2 lg:col-span-3">' +
+              '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">' +
+                '<div>' +
+                  '<div class="text-xs font-semibold uppercase tracking-wider text-indigo-200">Total Net Revenue</div>' +
+                  '<div class="text-2xl sm:text-3xl font-extrabold mt-1">' + formatCurrency(totalRevenue) + '</div>' +
+                '</div>' +
+                '<div class="text-xs text-indigo-200">After discount &amp; GST across ' + bills.length + ' bill(s)</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">' +
+            '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-3">' +
+              '<h3 class="text-sm font-bold text-slate-800">Pharmacy Billing Details (Printed on Invoice)</h3>' +
+              '<span class="text-xs text-slate-500">Shown in invoice header for all new bills</span>' +
+            '</div>' +
+            '<form id="admin-store-settings-form" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">' +
+              '<div>' +
+                '<label class="block text-xs font-medium text-slate-600 mb-1">GSTIN No:</label>' +
+                '<input type="text" id="store-gstin-input" required value="' + escapeHtml(store.gstin) + '" placeholder="e.g. 19ABCDE1234F1Z5" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm font-mono" />' +
+              '</div>' +
+              '<div>' +
+                '<label class="block text-xs font-medium text-slate-600 mb-1">Phone No:</label>' +
+                '<input type="text" id="store-phone-input" required value="' + escapeHtml(store.phone) + '" placeholder="e.g. +91 98765 43210" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />' +
+              '</div>' +
+              '<div>' +
+                '<label class="block text-xs font-medium text-slate-600 mb-1">D.L. No:</label>' +
+                '<input type="text" id="store-dlno-input" required value="' + escapeHtml(store.dlNo) + '" placeholder="e.g. WB/KOL/20B/12345" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />' +
+              '</div>' +
+              '<div>' +
+                '<button type="submit" class="w-full px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition cursor-pointer">Save Store Details</button>' +
+              '</div>' +
+            '</form>' +
+          '</div>' +
+
+          '<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">' +
+            '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">' +
+              '<div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">' +
+                '<h3 class="font-bold text-slate-800">Low Stock Medicines</h3>' +
+                '<button type="button" onclick="switchAdminTab(\'inventory\')" class="text-xs font-semibold text-indigo-600 hover:underline cursor-pointer">Manage &rarr;</button>' +
+              '</div>' +
+              '<div class="p-4">' + lowStockHtml + '</div>' +
+            '</div>' +
+
+            '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">' +
+              '<div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">' +
+                '<h3 class="font-bold text-slate-800">Recent Bills</h3>' +
+                '<button type="button" onclick="switchAdminTab(\'bills\')" class="text-xs font-semibold text-indigo-600 hover:underline cursor-pointer">View All &rarr;</button>' +
+              '</div>' +
+              '<div class="p-4">' + recentBillsHtml + '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      const settingsForm = document.getElementById('admin-store-settings-form');
+      if (settingsForm) {
+        settingsForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          setData(STORAGE_KEYS.STORE_SETTINGS, {
+            storeName: 'ABC Pharmacy',
+            gstin: document.getElementById('store-gstin-input').value.trim(),
+            phone: document.getElementById('store-phone-input').value.trim(),
+            dlNo: document.getElementById('store-dlno-input').value.trim()
+          });
+          showToast('Pharmacy billing details saved!', 'indigo');
+        });
+      }
+    }
+
+    function updateAdminAddTotal() {
+      const qtyEl = document.getElementById('admin-med-qty');
+      const mrpEl = document.getElementById('admin-med-mrp');
+      const discEl = document.getElementById('admin-med-disc');
+      const totalEl = document.getElementById('admin-med-total');
+      if (!totalEl) return;
+      const qty = parseFloat(qtyEl ? qtyEl.value : 0) || 0;
+      const mrp = parseFloat(mrpEl ? mrpEl.value : 0) || 0;
+      const disc = parseFloat(discEl ? discEl.value : 0) || 0;
+      totalEl.value = formatCurrency((qty * mrp) * (1 - disc / 100));
+    }
+
+    function updateEditMedTotal() {
+      const qtyEl = document.getElementById('edit-med-qty');
+      const mrpEl = document.getElementById('edit-med-mrp');
+      const discEl = document.getElementById('edit-med-disc');
+      const totalEl = document.getElementById('edit-med-total');
+      if (!totalEl) return;
+      const qty = parseFloat(qtyEl ? qtyEl.value : 0) || 0;
+      const mrp = parseFloat(mrpEl ? mrpEl.value : 0) || 0;
+      const disc = parseFloat(discEl ? discEl.value : 0) || 0;
+      totalEl.value = formatCurrency((qty * mrp) * (1 - disc / 100));
+    }
+
+    function renderAdminInventory(container) {
+      const meds = getMedicines();
+      const q = state.adminSearch.toLowerCase();
+      const filtered = meds.filter(function (m) {
+        return m.name.toLowerCase().indexOf(q) !== -1 ||
+          (m.mfg || '').toLowerCase().indexOf(q) !== -1 ||
+          (m.batch || '').toLowerCase().indexOf(q) !== -1 ||
+          (m.hsn || '').toLowerCase().indexOf(q) !== -1;
+      });
+
+      const rowsHtml = filtered.length === 0
+        ? '<tr><td colspan="13" class="py-8 text-center text-slate-500 text-sm">No medicines found.</td></tr>'
+        : filtered.map(function (m) {
+            const totalPcs = getTotalAvailablePieces(m);
+            const stockBadge = totalPcs === 0
+              ? 'bg-rose-100 text-rose-700'
+              : (m.quantity <= 15 ? 'bg-amber-100 text-amber-700' : 'bg-indigo-100 text-indigo-700');
+            return '<tr class="hover:bg-slate-50/70 transition">' +
+              '<td class="py-3 px-3 font-semibold text-slate-800">' +
+                '<div>' + escapeHtml(m.name) + '</div>' +
+                '<div class="text-[10px] font-mono text-indigo-600 mt-0.5">Batch: ' + escapeHtml(m.batch || 'N/A') + '</div>' +
+              '</td>' +
+              '<td class="py-3 px-2 text-center whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold ' + stockBadge + '">' + formatStockDisplay(m) + '</span></td>' +
+              '<td class="py-3 px-2 text-slate-700 whitespace-nowrap">' + escapeHtml(m.pack) + '</td>' +
+              '<td class="py-3 px-2 text-center text-slate-600">' + m.pcsPerPack + '</td>' +
+              '<td class="py-3 px-2 text-slate-600">' + escapeHtml(m.mfg || '—') + '</td>' +
+              '<td class="py-3 px-2 font-mono text-slate-600">' + escapeHtml(m.batch || '—') + '</td>' +
+              '<td class="py-3 px-2 text-slate-600">' + escapeHtml(m.expDt || '—') + '</td>' +
+              '<td class="py-3 px-2 font-mono text-slate-600">' + escapeHtml(m.hsn || '—') + '</td>' +
+              '<td class="py-3 px-2 text-center text-rose-600 font-semibold">' + m.discPercent + '%</td>' +
+              '<td class="py-3 px-2 text-center text-slate-700">' + m.gstPercent + '%</td>' +
+              '<td class="py-3 px-2 text-right font-medium text-slate-700">' + formatCurrency(m.mrp) + '</td>' +
+              '<td class="py-3 px-2 text-right font-bold text-slate-900">' + formatCurrency(m.total) + '</td>' +
+              '<td class="py-3 px-3 text-right whitespace-nowrap">' +
+                '<div class="inline-flex items-center gap-1">' +
+                  '<button type="button" onclick="adminAdjustStock(\'' + m.id + '\', -1)" title="Decrease 1 Pack" class="w-6 h-6 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition cursor-pointer">-1</button>' +
+                  '<button type="button" onclick="adminAdjustStock(\'' + m.id + '\', 1)" title="Increase 1 Pack" class="w-6 h-6 rounded-md bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-bold transition cursor-pointer">+1</button>' +
+                  '<button type="button" onclick="openEditMedicineModal(\'' + m.id + '\')" class="px-2 py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">Edit</button>' +
+                  '<button type="button" onclick="confirmDeleteMedicine(\'' + m.id + '\')" class="px-2 py-1 rounded-md text-[11px] font-semibold bg-rose-50 text-rose-600 hover:bg-rose-100 transition cursor-pointer">Delete</button>' +
+                '</div>' +
+              '</td>' +
+            '</tr>';
+          }).join('');
+
+      container.innerHTML =
+        '<div class="space-y-6">' +
+          '<div>' +
+            '<h2 class="text-xl sm:text-2xl font-bold text-slate-900">Medicine Inventory (Full Control)</h2>' +
+            '<p class="text-sm text-slate-500 mt-0.5">Manage medicines batch-wise by Pack &amp; Pcs/Pack. Adding the same medicine with a different Batch creates a separate entry.</p>' +
+          '</div>' +
+
+          '<div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">' +
+            '<h3 class="text-sm font-bold text-slate-800 mb-3">Add New Medicine (Batch-wise)</h3>' +
+            '<form id="admin-add-med-form" class="space-y-3">' +
+              '<div class="grid grid-cols-2 sm:grid-cols-6 gap-3">' +
+                '<div class="col-span-2">' +
+                  '<label class="block text-xs font-medium text-slate-600 mb-1">Medicine Name *</label>' +
+                  '<input type="text" id="admin-med-name" required placeholder="e.g. Dolo 650mg" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="block text-xs font-medium text-slate-600 mb-1">Qty (Packs) *</label>' +
+                  '<input type="number" id="admin-med-qty" min="1" step="1" required placeholder="Qty" oninput="updateAdminAddTotal()" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="block text-xs font-medium text-slate-600 mb-1">Pack *</label>' +
+                  '<input type="text" id="admin-med-pack" required placeholder="e.g. 15 Tabs" oninput="autoFillPcsPerPack(\'admin-med-pack\', \'admin-med-pcs\')" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="block text-xs font-medium text-slate-600 mb-1">Pcs / Pack *</label>' +
+                  '<input type="number" id="admin-med-pcs" min="1" step="1" required value="10" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="block text-xs font-medium text-slate-600 mb-1">Mfg</label>' +
+                  '<input type="text" id="admin-med-mfg" placeholder="e.g. Micro Labs" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="grid grid-cols-2 sm:grid-cols-7 gap-3 items-end">' +
+                '<div>' +
+                  '<label class="block text-xs font-medium text-slate-600 mb-1">Batch (New = Separate Row)</label>' +
+                  '<input type="text" id="admin-med-batch" placeholder="e.g. B-601" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="block text-xs font-medium text-slate-600 mb-1">ExpDt</label>' +
+                  '<input type="text" id="admin-med-expdt" placeholder="e.g. 12/2027" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="block text-xs font-medium text-slate-600 mb-1">HSN</label>' +
+                  '<input type="text" id="admin-med-hsn" placeholder="e.g. 30049099" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="block text-xs font-medium text-slate-600 mb-1">Disc% *</label>' +
+                  '<input type="number" id="admin-med-disc" min="0" max="100" step="0.01" required value="22" oninput="updateAdminAddTotal()" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="block text-xs font-medium text-slate-600 mb-1">GST% *</label>' +
+                  '<input type="number" id="admin-med-gst" min="0" max="100" step="0.01" required value="5" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />' +
+                '</div>' +
+                '<div>' +
+                  '<label class="block text-xs font-medium text-slate-600 mb-1">MRP (₹) *</label>' +
+                  '<input type="number" id="admin-med-mrp" min="0.01" step="0.01" required placeholder="0.00" oninput="updateAdminAddTotal()" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />' +
+                '</div>' +
+                '<div class="col-span-2 sm:col-span-1">' +
+                  '<label class="block text-xs font-medium text-slate-600 mb-1">Total (₹)</label>' +
+                  '<div class="flex gap-1.5">' +
+                    '<input type="text" id="admin-med-total" readonly value="₹0.00" class="w-full px-2 py-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-800 font-bold text-xs outline-none" />' +
+                    '<button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shrink-0 transition cursor-pointer">Add</button>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</form>' +
+          '</div>' +
+
+          '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">' +
+            '<div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
+              '<h3 class="font-bold text-slate-800">All Medicines (' + filtered.length + ')</h3>' +
+              '<input type="text" value="' + escapeHtml(state.adminSearch) + '" oninput="updateAdminSearch(this.value)" placeholder="Search medicine, mfg, batch, HSN..." class="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />' +
+            '</div>' +
+
+            '<div class="sm:hidden px-4 py-1.5 bg-slate-50/80 border-b border-slate-100 text-[11px] font-medium text-slate-400 text-right">&larr; Swipe table horizontally &rarr;</div>' +
+            '<div class="overflow-x-auto">' +
+              '<table class="w-full text-left border-collapse">' +
+                '<thead>' +
+                  '<tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">' +
+                    '<th class="py-3 px-3">Medicine Name</th>' +
+                    '<th class="py-3 px-2 text-center">Stock</th>' +
+                    '<th class="py-3 px-2">Pack</th>' +
+                    '<th class="py-3 px-2 text-center">Pcs/Pk</th>' +
+                    '<th class="py-3 px-2">Mfg</th>' +
+                    '<th class="py-3 px-2">Batch</th>' +
+                    '<th class="py-3 px-2">ExpDt</th>' +
+                    '<th class="py-3 px-2">HSN</th>' +
+                    '<th class="py-3 px-2 text-center">Disc%</th>' +
+                    '<th class="py-3 px-2 text-center">GST%</th>' +
+                    '<th class="py-3 px-2 text-right">MRP</th>' +
+                    '<th class="py-3 px-2 text-right">Total</th>' +
+                    '<th class="py-3 px-3 text-right">Controls</th>' +
+                  '</tr>' +
+                '</thead>' +
+                '<tbody class="divide-y divide-slate-100 text-xs">' + rowsHtml + '</tbody>' +
+              '</table>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      const addForm = document.getElementById('admin-add-med-form');
+      if (addForm) {
+        addForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          const name = document.getElementById('admin-med-name').value.trim();
+          const qty = parseInt(document.getElementById('admin-med-qty').value, 10);
+          const pack = document.getElementById('admin-med-pack').value.trim() || '10 Tabs';
+          const pcsPerPack = parseInt(document.getElementById('admin-med-pcs').value, 10);
+          const mfg = document.getElementById('admin-med-mfg').value.trim();
+          const batch = document.getElementById('admin-med-batch').value.trim();
+          const expDt = document.getElementById('admin-med-expdt').value.trim();
+          const hsn = document.getElementById('admin-med-hsn').value.trim();
+          const discPercent = parseFloat(document.getElementById('admin-med-disc').value);
+          const gstPercent = parseFloat(document.getElementById('admin-med-gst').value);
+          const mrp = parseFloat(document.getElementById('admin-med-mrp').value);
+
+          if (!name || isNaN(mrp) || mrp <= 0 || isNaN(qty) || qty <= 0 || isNaN(pcsPerPack) || pcsPerPack < 1 || isNaN(discPercent) || isNaN(gstPercent)) {
+            showToast('Please enter valid medicine details.', 'error');
+            return;
+          }
+
+          const list = getMedicines();
+          // BATCH-WISE CREATION RULE: Match by BOTH Medicine Name AND Batch (case-insensitive, trimmed)
+          const existing = list.find(function (m) {
+            return m.name.trim().toLowerCase() === name.toLowerCase() &&
+              (m.batch || '').trim().toLowerCase() === batch.toLowerCase();
+          });
+
+          if (existing) {
+            existing.quantity += qty;
+            existing.pack = pack;
+            existing.pcsPerPack = pcsPerPack;
+            existing.mfg = mfg;
+            existing.batch = batch;
+            existing.expDt = expDt;
+            existing.hsn = hsn;
+            existing.discPercent = discPercent;
+            existing.gstPercent = gstPercent;
+            existing.mrp = mrp;
+            existing.updatedAt = new Date().toISOString();
+            showToast('Updated "' + existing.name + '" (Batch: ' + (batch || 'N/A') + ', +' + qty + ' packs).', 'indigo');
+          } else {
+            list.unshift({
+              id: generateId('MED'),
+              name: name,
+              quantity: qty,
+              loosePieces: 0,
+              pack: pack,
+              pcsPerPack: pcsPerPack,
+              mfg: mfg,
+              batch: batch,
+              expDt: expDt,
+              hsn: hsn,
+              discPercent: discPercent,
+              gstPercent: gstPercent,
+              mrp: mrp,
+              addedBy: 'admin',
+              updatedAt: new Date().toISOString()
+            });
+            showToast('Added "' + name + '" (Batch: ' + (batch || 'N/A') + ') as a new batch entry in inventory.', 'indigo');
+          }
+
+          setData(STORAGE_KEYS.MEDICINES, list);
+          renderAdminTab();
+        });
+      }
+    }
+
+    function updateAdminSearch(val) {
+      state.adminSearch = val;
+      renderAdminTab();
+      const input = document.querySelector('#admin-main-content input[placeholder*="Search"]');
+      if (input) {
+        input.focus();
+        input.setSelectionRange(val.length, val.length);
+      }
+    }
+
+    function adminAdjustStock(medId, delta) {
+      const meds = getMedicines();
+      const med = meds.find(function (m) { return m.id === medId; });
+      if (!med) return;
+      if (med.quantity + delta < 0) {
+        showToast('Pack stock cannot be negative.', 'error');
+        return;
+      }
+      med.quantity += delta;
+      med.updatedAt = new Date().toISOString();
+      setData(STORAGE_KEYS.MEDICINES, meds);
+      renderAdminTab();
+    }
+
+    function openEditMedicineModal(medId) {
+      const meds = getMedicines();
+      const med = meds.find(function (m) { return m.id === medId; });
+      if (!med) return;
+      document.getElementById('edit-med-id').value = med.id;
+      document.getElementById('edit-med-name').value = med.name;
+      document.getElementById('edit-med-pack').value = med.pack || '10 Tabs';
+      document.getElementById('edit-med-pcs').value = med.pcsPerPack || 10;
+      document.getElementById('edit-med-mfg').value = med.mfg || '';
+      document.getElementById('edit-med-batch').value = med.batch || '';
+      document.getElementById('edit-med-expdt').value = med.expDt || '';
+      document.getElementById('edit-med-hsn').value = med.hsn || '';
+      document.getElementById('edit-med-qty').value = med.quantity;
+      document.getElementById('edit-med-loose').value = med.loosePieces || 0;
+      document.getElementById('edit-med-mrp').value = med.mrp;
+      document.getElementById('edit-med-disc').value = med.discPercent;
+      document.getElementById('edit-med-gst').value = med.gstPercent;
+      updateEditMedTotal();
+      document.getElementById('edit-med-modal').classList.remove('hidden');
+    }
+
+    function closeEditMedicineModal() {
+      document.getElementById('edit-med-modal').classList.add('hidden');
+    }
+
+    function confirmDeleteMedicine(medId) {
+      const meds = getMedicines();
+      const med = meds.find(function (m) { return m.id === medId; });
+      if (!med) return;
+      openConfirmModal('Delete Medicine', 'Permanently delete "' + med.name + '" (Batch: ' + (med.batch || 'N/A') + ') from inventory?', function () {
+        setData(STORAGE_KEYS.MEDICINES, getMedicines().filter(function (m) { return m.id !== medId; }));
+        showToast('Deleted "' + med.name + '".', 'info');
+        renderAdminTab();
+      });
+    }
+
+    /* ==================== ADMIN STOCK REQUESTS ==================== */
+
+    function renderAdminStockRequests(container) {
+      const requests = getData(STORAGE_KEYS.STOCK_REQUESTS, []);
+      const meds = getMedicines();
+
+      const rowsHtml = requests.length === 0
+        ? '<tr><td colspan="6" class="py-10 text-center text-slate-500">No stock requests submitted yet.</td></tr>'
+        : requests.map(function (r) {
+            const currentMed = meds.find(function (m) { return m.id === r.medId; }) || meds.find(function (m) { return m.name.toLowerCase() === r.medicineName.toLowerCase(); });
+            const currentStockText = currentMed ? formatStockDisplay(currentMed) : '0 Pk';
+            const batchText = currentMed && currentMed.batch ? currentMed.batch : (r.batch || '—');
+            const isPending = r.status === 'Pending';
+            const qtyChanged = !isPending && r.approvedQty !== null && Number(r.approvedQty) !== Number(r.requestedQty);
+
+            const qtyCell = isPending
+              ? '<div class="flex items-center gap-2">' +
+                  '<input type="number" id="admin-req-qty-' + r.id + '" min="1" step="1" value="' + r.requestedQty + '" class="w-20 px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-indigo-50/40 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm font-bold text-slate-800 text-center" />' +
+                  '<span class="text-xs text-slate-500">(Req: ' + r.requestedQty + ' Pk)</span>' +
+                '</div>'
+              : '<div class="text-xs space-y-0.5">' +
+                  '<div class="text-slate-500">Requested: <span class="font-semibold text-slate-700">' + r.requestedQty + ' Pk</span></div>' +
+                  '<div class="font-bold ' + (qtyChanged ? 'text-indigo-700' : 'text-emerald-700') + '">Approved: ' + r.approvedQty + ' Pk' +
+                    (qtyChanged ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px]">Adjusted</span>' : '') +
+                  '</div>' +
+                '</div>';
+
+            return '<tr class="hover:bg-slate-50/70 transition">' +
+              '<td class="py-3 px-4 text-xs text-slate-500">' +
+                '<div>' + formatDateTime(r.createdAt) + '</div>' +
+                (r.approvedAt ? '<div class="text-[11px] text-emerald-600 mt-0.5">Approved: ' + formatDateTime(r.approvedAt) + '</div>' : '') +
+              '</td>' +
+              '<td class="py-3 px-4">' +
+                '<div class="font-semibold text-slate-800">' + escapeHtml(r.userFullName) + '</div>' +
+                '<div class="text-xs text-slate-500">@' + escapeHtml(r.username) + '</div>' +
+              '</td>' +
+              '<td class="py-3 px-4">' +
+                '<div class="font-semibold text-indigo-700">' + escapeHtml(r.medicineName) + '</div>' +
+                '<div class="text-xs text-slate-500">Current Stock: <span class="font-bold text-slate-700">' + currentStockText + '</span> &bull; Batch: <span class="font-mono">' + escapeHtml(batchText) + '</span></div>' +
+              '</td>' +
+              '<td class="py-3 px-4">' + qtyCell + '</td>' +
+              '<td class="py-3 px-4"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ' + (isPending ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700') + '">' + escapeHtml(r.status) + '</span></td>' +
+              '<td class="py-3 px-4 text-right">' +
+                (isPending
+                  ? '<div class="inline-flex items-center gap-1.5 justify-end">' +
+                      '<button type="button" onclick="approveStockRequest(\'' + r.id + '\')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-xs transition cursor-pointer">Approve &amp; Send to Medicine Buy</button>' +
+                      '<button type="button" onclick="confirmDeleteStockRequest(\'' + r.id + '\')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-600 hover:bg-rose-100 transition cursor-pointer">Delete</button>' +
+                    '</div>'
+                  : '<span class="text-xs text-slate-400" title="Managed in Medicine Buy">&mdash;</span>') +
+              '</td>' +
+            '</tr>';
+          }).join('');
+
+      container.innerHTML =
+        '<div class="space-y-6">' +
+          '<div>' +
+            '<h2 class="text-xl sm:text-2xl font-bold text-slate-900">Stock Requests (Approval Queue)</h2>' +
+            '<p class="text-sm text-slate-500 mt-0.5">Review staff stock requests, adjust the stock quantity requirement if needed, and approve to send them to Medicine Buy for verification before adding to inventory.</p>' +
+          '</div>' +
+          '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">' +
+            '<div class="sm:hidden px-4 py-1.5 bg-slate-50/80 border-b border-slate-100 text-[11px] font-medium text-slate-400 text-right">&larr; Swipe table horizontally &rarr;</div>' +
+            '<div class="overflow-x-auto">' +
+              '<table class="w-full text-left border-collapse">' +
+                '<thead>' +
+                  '<tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">' +
+                    '<th class="py-3 px-4">Date &amp; Time</th>' +
+                    '<th class="py-3 px-4">Requested By (User)</th>' +
+                    '<th class="py-3 px-4">Medicine &amp; Current Stock</th>' +
+                    '<th class="py-3 px-4">Stock Qty Requirement</th>' +
+                    '<th class="py-3 px-4">Status</th>' +
+                    '<th class="py-3 px-4 text-right">Actions</th>' +
+                  '</tr>' +
+                '</thead>' +
+                '<tbody class="divide-y divide-slate-100 text-sm">' + rowsHtml + '</tbody>' +
+              '</table>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+    }
+
+    function approveStockRequest(reqId) {
+      const requests = getData(STORAGE_KEYS.STOCK_REQUESTS, []);
+      const req = requests.find(function (r) { return r.id === reqId; });
+      if (!req || req.status !== 'Pending') return;
+
+      const qtyInput = document.getElementById('admin-req-qty-' + reqId);
+      const approvedQty = qtyInput ? parseInt(qtyInput.value, 10) : req.requestedQty;
+
+      if (isNaN(approvedQty) || approvedQty < 1) {
+        showToast('Please enter a valid stock quantity (at least 1).', 'error');
+        if (qtyInput) qtyInput.focus();
+        return;
+      }
+
+      const meds = getMedicines();
+      const med = meds.find(function (m) { return m.id === req.medId; }) || meds.find(function (m) { return m.name.toLowerCase() === req.medicineName.toLowerCase(); });
+
+      const approvedAt = new Date().toISOString();
+      req.approvedQty = approvedQty;
+      req.status = 'Approved';
+      req.approvedAt = approvedAt;
+      setData(STORAGE_KEYS.STOCK_REQUESTS, requests);
+
+      const buyList = getData(STORAGE_KEYS.MEDICINE_BUY, []);
+      buyList.unshift({
+        id: generateId('BUY'),
+        requestId: req.id,
+        medId: med ? med.id : (req.medId || generateId('MED')),
+        medicineName: req.medicineName,
+        approvedQty: approvedQty,
+        checkedQty: approvedQty,
+        pack: med ? med.pack : '10 Tabs',
+        pcsPerPack: med ? med.pcsPerPack : 10,
+        mfg: med ? med.mfg : '',
+        batch: med ? med.batch : (req.batch || ''),
+        expDt: med ? med.expDt : '',
+        hsn: med ? med.hsn : '',
+        discPercent: med ? med.discPercent : 22,
+        gstPercent: med ? med.gstPercent : 5,
+        mrp: med ? med.mrp : (Number(req.price) || 0),
+        userFullName: req.userFullName,
+        username: req.username,
+        approvedAt: approvedAt,
+        status: 'Pending Check',
+        addedAt: null
+      });
+      setData(STORAGE_KEYS.MEDICINE_BUY, buyList);
+
+      showToast('Approved! Sent "' + req.medicineName + '" (' + approvedQty + ' packs) to Medicine Buy for checking.', 'indigo');
+      renderAdminSidebar();
+      renderAdminTab();
+    }
+
+    function confirmDeleteStockRequest(reqId) {
+      const requests = getData(STORAGE_KEYS.STOCK_REQUESTS, []);
+      const req = requests.find(function (r) { return r.id === reqId; });
+      if (!req) return;
+      openConfirmModal('Delete Stock Request', 'Delete stock request for "' + req.medicineName + '" by ' + req.userFullName + '?', function () {
+        setData(STORAGE_KEYS.STOCK_REQUESTS, getData(STORAGE_KEYS.STOCK_REQUESTS, []).filter(function (r) { return r.id !== reqId; }));
+        showToast('Deleted stock request.', 'info');
+        renderAdminSidebar();
+        renderAdminTab();
+      });
+    }
+
+    /* ==================== ADMIN MEDICINE BUY (CHECK & ADD TO INVENTORY) ==================== */
+
+    function renderAdminMedicineBuy(container) {
+      const buyList = getData(STORAGE_KEYS.MEDICINE_BUY, []);
+      const meds = getMedicines();
+
+      const rowsHtml = buyList.length === 0
+        ? '<tr><td colspan="6" class="py-10 text-center text-slate-500">No approved medicines waiting in Medicine Buy yet. Approve a Stock Request to send it here for verification.</td></tr>'
+        : buyList.map(function (item) {
+            const currentMed = meds.find(function (m) { return m.id === item.medId; }) || meds.find(function (m) { return m.name.toLowerCase() === item.medicineName.toLowerCase(); });
+            const currentStockText = currentMed ? formatStockDisplay(currentMed) : 'Not in Inventory';
+            const isPendingCheck = item.status === 'Pending Check';
+
+            const checkDetailsCell = isPendingCheck
+              ? '<div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 min-w-[230px]">' +
+                  '<div>' +
+                    '<label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Batch</label>' +
+                    '<input type="text" id="buy-batch-' + item.id + '" value="' + escapeHtml(item.batch || '') + '" placeholder="Batch" class="w-full px-2 py-1 rounded-lg border border-slate-300 text-xs font-mono focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none" />' +
+                  '</div>' +
+                  '<div>' +
+                    '<label class="block text-[10px] font-semibold text-slate-500 mb-0.5">ExpDt</label>' +
+                    '<input type="text" id="buy-expdt-' + item.id + '" value="' + escapeHtml(item.expDt || '') + '" placeholder="MM/YYYY" class="w-full px-2 py-1 rounded-lg border border-slate-300 text-xs focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none" />' +
+                  '</div>' +
+                  '<div>' +
+                    '<label class="block text-[10px] font-semibold text-slate-500 mb-0.5">MRP (₹)</label>' +
+                    '<input type="number" id="buy-mrp-' + item.id + '" min="0.01" step="0.01" value="' + (Number(item.mrp) || '') + '" placeholder="0.00" class="w-full px-2 py-1 rounded-lg border border-slate-300 text-xs focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none" />' +
+                  '</div>' +
+                '</div>'
+              : '<div class="text-xs text-slate-600 space-y-0.5">' +
+                  '<div>Batch: <span class="font-mono font-semibold text-slate-800">' + escapeHtml(item.batch || '—') + '</span></div>' +
+                  '<div>ExpDt: <span class="font-semibold text-slate-800">' + escapeHtml(item.expDt || '—') + '</span> &bull; MRP: <span class="font-semibold text-slate-800">' + formatCurrency(item.mrp) + '</span></div>' +
+                '</div>';
+
+            const qtyCell = isPendingCheck
+              ? '<div class="flex items-center gap-1.5">' +
+                  '<input type="number" id="buy-qty-' + item.id + '" min="1" step="1" value="' + (item.checkedQty || item.approvedQty) + '" class="w-20 px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-indigo-50/40 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm font-bold text-slate-800 text-center" />' +
+                  '<span class="text-xs text-slate-500">Pk</span>' +
+                '</div>'
+              : '<div class="text-sm font-bold text-emerald-700">' + (item.checkedQty || item.approvedQty) + ' Pk</div>';
+
+            return '<tr class="hover:bg-slate-50/70 transition">' +
+              '<td class="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">' +
+                '<div>' + formatDateTime(item.approvedAt) + '</div>' +
+                (item.addedAt ? '<div class="text-[11px] text-emerald-600 mt-0.5">Added: ' + formatDateTime(item.addedAt) + '</div>' : '') +
+              '</td>' +
+              '<td class="py-3 px-4">' +
+                '<div class="font-semibold text-indigo-700">' + escapeHtml(item.medicineName) + '</div>' +
+                '<div class="text-xs text-slate-500">Current Stock: <span class="font-bold text-slate-700">' + currentStockText + '</span></div>' +
+                '<div class="text-[11px] text-slate-400 mt-0.5">Req by: ' + escapeHtml(item.userFullName) + ' (@' + escapeHtml(item.username) + ')</div>' +
+              '</td>' +
+              '<td class="py-3 px-4">' + checkDetailsCell + '</td>' +
+              '<td class="py-3 px-4">' + qtyCell + '</td>' +
+              '<td class="py-3 px-4 whitespace-nowrap">' +
+                '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ' + (isPendingCheck ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700') + '">' + escapeHtml(item.status) + '</span>' +
+              '</td>' +
+              '<td class="py-3 px-4 text-right whitespace-nowrap">' +
+                '<div class="inline-flex items-center gap-1.5 justify-end">' +
+                  (isPendingCheck ? '<button type="button" onclick="addMedicineBuyToInventory(\'' + item.id + '\')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs transition cursor-pointer">Add to Medicine Inventory</button>' : '') +
+                  '<button type="button" onclick="confirmDeleteMedicineBuy(\'' + item.id + '\')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-600 hover:bg-rose-100 transition cursor-pointer">Delete</button>' +
+                '</div>' +
+              '</td>' +
+            '</tr>';
+          }).join('');
+
+      container.innerHTML =
+        '<div class="space-y-6">' +
+          '<div>' +
+            '<h2 class="text-xl sm:text-2xl font-bold text-slate-900">Medicine Buy (Check &amp; Add to Inventory)</h2>' +
+            '<p class="text-sm text-slate-500 mt-0.5">Approved stock requests arrive here for verification. Check Batch, ExpDt, MRP, and Packs received, then click <strong>Add to Medicine Inventory</strong> (a different Batch creates a separate batch entry).</p>' +
+          '</div>' +
+          '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">' +
+            '<div class="sm:hidden px-4 py-1.5 bg-slate-50/80 border-b border-slate-100 text-[11px] font-medium text-slate-400 text-right">&larr; Swipe table horizontally &rarr;</div>' +
+            '<div class="overflow-x-auto">' +
+              '<table class="w-full text-left border-collapse">' +
+                '<thead>' +
+                  '<tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">' +
+                    '<th class="py-3 px-4">Approved Date</th>' +
+                    '<th class="py-3 px-4">Medicine &amp; Requested By</th>' +
+                    '<th class="py-3 px-4">Check Details (Batch / ExpDt / MRP)</th>' +
+                    '<th class="py-3 px-4">Qty (Packs)</th>' +
+                    '<th class="py-3 px-4">Status</th>' +
+                    '<th class="py-3 px-4 text-right">Actions</th>' +
+                  '</tr>' +
+                '</thead>' +
+                '<tbody class="divide-y divide-slate-100 text-sm">' + rowsHtml + '</tbody>' +
+              '</table>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+    }
+
+    function addMedicineBuyToInventory(buyId) {
+      const buyList = getData(STORAGE_KEYS.MEDICINE_BUY, []);
+      const item = buyList.find(function (b) { return b.id === buyId; });
+      if (!item || item.status !== 'Pending Check') return;
+
+      const qtyInput = document.getElementById('buy-qty-' + buyId);
+      const batchInput = document.getElementById('buy-batch-' + buyId);
+      const expDtInput = document.getElementById('buy-expdt-' + buyId);
+      const mrpInput = document.getElementById('buy-mrp-' + buyId);
+
+      const checkedQty = qtyInput ? parseInt(qtyInput.value, 10) : item.approvedQty;
+      if (isNaN(checkedQty) || checkedQty < 1) {
+        showToast('Please enter a valid quantity (at least 1 pack).', 'error');
+        if (qtyInput) qtyInput.focus();
+        return;
+      }
+
+      const checkedBatch = batchInput ? batchInput.value.trim() : (item.batch || '');
+      const checkedExpDt = expDtInput ? expDtInput.value.trim() : (item.expDt || '');
+      const parsedMrp = mrpInput ? parseFloat(mrpInput.value) : Number(item.mrp);
+      const checkedMrp = (!isNaN(parsedMrp) && parsedMrp > 0) ? parsedMrp : (Number(item.mrp) || 0);
+
+      const meds = getMedicines();
+      const normalizedBuyName = (item.medicineName || '').trim().toLowerCase();
+      const normalizedBuyBatch = checkedBatch.toLowerCase();
+
+      // BATCH-WISE RULE: Match by BOTH Medicine Name AND checked Batch
+      const med = meds.find(function (m) {
+        return m.name.trim().toLowerCase() === normalizedBuyName &&
+          (m.batch || '').trim().toLowerCase() === normalizedBuyBatch;
+      });
+      const baseMed = meds.find(function (m) { return m.id === item.medId; }) ||
+        meds.find(function (m) { return m.name.trim().toLowerCase() === normalizedBuyName; });
+
+      let createdNewBatch = false;
+      if (med) {
+        med.quantity += checkedQty;
+        if (checkedExpDt) med.expDt = checkedExpDt;
+        if (checkedMrp > 0) med.mrp = checkedMrp;
+        med.updatedAt = new Date().toISOString();
+      } else {
+        createdNewBatch = true;
+        meds.unshift(normalizeMedicine({
+          id: generateId('MED'),
+          name: item.medicineName,
+          quantity: checkedQty,
+          loosePieces: 0,
+          pack: (baseMed && baseMed.pack) || item.pack || '10 Tabs',
+          pcsPerPack: (baseMed && baseMed.pcsPerPack) || item.pcsPerPack || 10,
+          mfg: (baseMed && baseMed.mfg) || item.mfg || '',
+          batch: checkedBatch,
+          expDt: checkedExpDt,
+          hsn: (baseMed && baseMed.hsn) || item.hsn || '',
+          discPercent: (baseMed && baseMed.discPercent !== undefined) ? baseMed.discPercent : (item.discPercent !== undefined ? item.discPercent : 22),
+          gstPercent: (baseMed && baseMed.gstPercent !== undefined) ? baseMed.gstPercent : (item.gstPercent !== undefined ? item.gstPercent : 5),
+          mrp: checkedMrp,
+          addedBy: 'admin',
+          updatedAt: new Date().toISOString()
+        }));
+      }
+      setData(STORAGE_KEYS.MEDICINES, meds);
+
+      item.checkedQty = checkedQty;
+      item.batch = checkedBatch;
+      item.expDt = checkedExpDt;
+      item.mrp = checkedMrp;
+      item.status = 'Added to Inventory';
+      item.addedAt = new Date().toISOString();
+      setData(STORAGE_KEYS.MEDICINE_BUY, buyList);
+
+      if (createdNewBatch) {
+        showToast('Added "' + item.medicineName + '" (Batch: ' + (checkedBatch || 'N/A') + ', ' + checkedQty + ' packs) as a new batch entry in inventory!', 'success');
+      } else {
+        showToast('Added +' + checkedQty + ' packs of "' + item.medicineName + '" (Batch: ' + (checkedBatch || 'N/A') + ') to Medicine Inventory!', 'success');
+      }
+      renderAdminSidebar();
+      renderAdminTab();
+    }
+
+    function confirmDeleteMedicineBuy(buyId) {
+      const buyList = getData(STORAGE_KEYS.MEDICINE_BUY, []);
+      const item = buyList.find(function (b) { return b.id === buyId; });
+      if (!item) return;
+      openConfirmModal(
+        'Delete Medicine Buy Entry',
+        'Delete Medicine Buy record for "' + item.medicineName + '"? This will also automatically delete its linked Stock Request.',
+        function () {
+          setData(STORAGE_KEYS.MEDICINE_BUY, getData(STORAGE_KEYS.MEDICINE_BUY, []).filter(function (b) { return b.id !== buyId; }));
+          if (item.requestId) {
+            setData(STORAGE_KEYS.STOCK_REQUESTS, getData(STORAGE_KEYS.STOCK_REQUESTS, []).filter(function (r) { return r.id !== item.requestId; }));
+          }
+          showToast('Deleted Medicine Buy record and its linked Stock Request.', 'info');
+          renderAdminSidebar();
+          renderAdminTab();
+        }
+      );
+    }
+
+    /* ==================== ADMIN USERS ==================== */
+
+    function renderAdminUsers(container) {
+      const users = getData(STORAGE_KEYS.USERS, []);
+
+      const rowsHtml = users.length === 0
+        ? '<tr><td colspan="5" class="py-8 text-center text-slate-500">No users created yet.</td></tr>'
+        : users.map(function (u) {
+            const revealed = !!state.revealedPasswords[u.id];
+            return '<tr class="hover:bg-slate-50/70 transition">' +
+              '<td class="py-3 px-4 font-semibold text-slate-800">' + escapeHtml(u.fullName) + '</td>' +
+              '<td class="py-3 px-4 font-mono text-xs font-semibold text-indigo-700">' + escapeHtml(u.username) + '</td>' +
+              '<td class="py-3 px-4">' +
+                '<div class="inline-flex items-center gap-2">' +
+                  '<span class="font-mono text-xs text-slate-700">' + (revealed ? escapeHtml(u.password) : '••••••••') + '</span>' +
+                  '<button type="button" onclick="togglePasswordReveal(\'' + u.id + '\')" class="text-xs text-indigo-600 hover:underline font-medium cursor-pointer">' + (revealed ? 'Hide' : 'Show') + '</button>' +
+                '</div>' +
+              '</td>' +
+              '<td class="py-3 px-4 text-xs text-slate-500">' + formatDateTime(u.createdAt) + '</td>' +
+              '<td class="py-3 px-4 text-right">' +
+                '<button type="button" onclick="confirmDeleteUser(\'' + u.id + '\')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-600 hover:bg-rose-100 transition cursor-pointer">Delete User</button>' +
+              '</td>' +
+            '</tr>';
+          }).join('');
+
+      container.innerHTML =
+        '<div class="space-y-6">' +
+          '<div>' +
+            '<h2 class="text-xl sm:text-2xl font-bold text-slate-900">Create &amp; Manage Users</h2>' +
+            '<p class="text-sm text-slate-500 mt-0.5">Users created here can immediately sign in to the separate User Panel (user.html).</p>' +
+          '</div>' +
+
+          '<div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">' +
+            '<h3 class="text-sm font-bold text-slate-800 mb-3">Create New User</h3>' +
+            '<form id="admin-add-user-form" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">' +
+              '<div>' +
+                '<label class="block text-xs font-medium text-slate-600 mb-1">Full Name *</label>' +
+                '<input type="text" id="new-user-fullname" required placeholder="e.g. Priya Verma" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />' +
+              '</div>' +
+              '<div>' +
+                '<label class="block text-xs font-medium text-slate-600 mb-1">Username *</label>' +
+                '<input type="text" id="new-user-username" required placeholder="e.g. priya" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />' +
+              '</div>' +
+              '<div>' +
+                '<label class="block text-xs font-medium text-slate-600 mb-1">Password *</label>' +
+                '<input type="text" id="new-user-password" required placeholder="Set password" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm" />' +
+              '</div>' +
+              '<div>' +
+                '<button type="submit" class="w-full px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition cursor-pointer">Create User</button>' +
+              '</div>' +
+            '</form>' +
+          '</div>' +
+
+          '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">' +
+            '<div class="p-4 border-b border-slate-200">' +
+              '<h3 class="font-bold text-slate-800">Created Users (' + users.length + ')</h3>' +
+            '</div>' +
+            '<div class="sm:hidden px-4 py-1.5 bg-slate-50/80 border-b border-slate-100 text-[11px] font-medium text-slate-400 text-right">&larr; Swipe table horizontally &rarr;</div>' +
+            '<div class="overflow-x-auto">' +
+              '<table class="w-full text-left border-collapse">' +
+                '<thead>' +
+                  '<tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">' +
+                    '<th class="py-3 px-4">Full Name</th>' +
+                    '<th class="py-3 px-4">Username</th>' +
+                    '<th class="py-3 px-4">Password</th>' +
+                    '<th class="py-3 px-4">Created On</th>' +
+                    '<th class="py-3 px-4 text-right">Action</th>' +
+                  '</tr>' +
+                '</thead>' +
+                '<tbody class="divide-y divide-slate-100 text-sm">' + rowsHtml + '</tbody>' +
+              '</table>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      const addUserForm = document.getElementById('admin-add-user-form');
+      if (addUserForm) {
+        addUserForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          const fullName = document.getElementById('new-user-fullname').value.trim();
+          const username = document.getElementById('new-user-username').value.trim();
+          const password = document.getElementById('new-user-password').value;
+
+          const list = getData(STORAGE_KEYS.USERS, []);
+          if (list.some(function (u) { return u.username.toLowerCase() === username.toLowerCase(); })) {
+            showToast('Username "' + username + '" already exists.', 'error');
+            return;
+          }
+
+          list.push({
+            id: generateId('USR'),
+            fullName: fullName,
+            username: username,
+            password: password,
+            createdAt: new Date().toISOString()
+          });
+          setData(STORAGE_KEYS.USERS, list);
+          showToast('Created user "' + fullName + '" (' + username + ').', 'indigo');
+          renderAdminTab();
+        });
+      }
+    }
+
+    function togglePasswordReveal(userId) {
+      state.revealedPasswords[userId] = !state.revealedPasswords[userId];
+      renderAdminTab();
+    }
+
+    function confirmDeleteUser(userId) {
+      const users = getData(STORAGE_KEYS.USERS, []);
+      const user = users.find(function (u) { return u.id === userId; });
+      if (!user) return;
+      openConfirmModal('Delete User', 'Delete user "' + user.fullName + '" (@' + user.username + ')?', function () {
+        setData(STORAGE_KEYS.USERS, getData(STORAGE_KEYS.USERS, []).filter(function (u) { return u.id !== userId; }));
+        showToast('Deleted user "' + user.username + '".', 'info');
+        renderAdminTab();
+      });
+    }
+
+    function formatBillItemsSummary(items) {
+      return (items || []).map(function (i) {
+        const unitLabel = i.saleMode === 'piece' ? 'Pcs' : 'Pack';
+        return escapeHtml(i.name) + ' (' + i.qty + ' ' + unitLabel + ')';
+      }).join(', ');
+    }
+
+    function renderAdminBills(container) {
+      const bills = getData(STORAGE_KEYS.BILLS, []);
+
+      const rowsHtml = bills.length === 0
+        ? '<tr><td colspan="9" class="py-10 text-center text-slate-500 text-sm">No bills recorded yet.</td></tr>'
+        : bills.map(function (b) {
+            const gross = Number(b.grossTotal !== undefined ? b.grossTotal : b.subtotal) || 0;
+            const disc = Number(b.discountAmount) || 0;
+            const cgst = Number(b.cgstAmt) || 0;
+            const sgst = Number(b.sgstAmt) || 0;
+            const net = Number(b.netAmt !== undefined ? b.netAmt : b.finalTotal) || 0;
+            return '<tr class="hover:bg-slate-50/70 transition">' +
+              '<td class="py-3 px-3">' +
+                '<div class="font-mono font-bold text-slate-800">' + escapeHtml(b.id) + '</div>' +
+                '<div class="text-[11px] text-slate-500">' + formatDateTime(b.createdAt) + '</div>' +
+              '</td>' +
+              '<td class="py-3 px-2 font-medium text-slate-700">' + escapeHtml(b.billedBy) + '</td>' +
+              '<td class="py-3 px-2">' +
+                '<div class="font-semibold text-slate-800">' + escapeHtml(b.borrowerName) + '</div>' +
+                (b.doctorName ? '<div class="text-[11px] text-slate-500">Dr: ' + escapeHtml(b.doctorName) + '</div>' : '') +
+              '</td>' +
+              '<td class="py-3 px-2 text-slate-600">' + formatBillItemsSummary(b.items) + '</td>' +
+              '<td class="py-3 px-2 text-right text-slate-600">' + formatCurrency(gross) + '</td>' +
+              '<td class="py-3 px-2 text-right text-rose-600 font-medium">-' + formatCurrency(disc) + '</td>' +
+              '<td class="py-3 px-2 text-right text-slate-600">' + formatCurrency(cgst) + ' / ' + formatCurrency(sgst) + '</td>' +
+              '<td class="py-3 px-2 text-right font-bold text-indigo-700">' + formatCurrency(net) + '</td>' +
+              '<td class="py-3 px-3 text-right whitespace-nowrap">' +
+                '<div class="inline-flex items-center gap-1.5 justify-end">' +
+                  '<button type="button" onclick="openBillModal(\'' + b.id + '\')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition cursor-pointer">Print Bill</button>' +
+                  '<button type="button" onclick="confirmDeleteBill(\'' + b.id + '\')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-600 hover:bg-rose-100 transition cursor-pointer">Delete</button>' +
+                '</div>' +
+              '</td>' +
+            '</tr>';
+          }).join('');
+
+      container.innerHTML =
+        '<div class="space-y-6">' +
+          '<div>' +
+            '<h2 class="text-xl sm:text-2xl font-bold text-slate-900">All Bills &amp; Checkout Records</h2>' +
+            '<p class="text-sm text-slate-500 mt-0.5">Every customer GST invoice generated from the User Panel.</p>' +
+          '</div>' +
+
+          '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">' +
+            '<div class="sm:hidden px-4 py-1.5 bg-slate-50/80 border-b border-slate-100 text-[11px] font-medium text-slate-400 text-right">&larr; Swipe table horizontally &rarr;</div>' +
+            '<div class="overflow-x-auto">' +
+              '<table class="w-full text-left border-collapse">' +
+                '<thead>' +
+                  '<tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">' +
+                    '<th class="py-3 px-3">Bill ID &amp; Date</th>' +
+                    '<th class="py-3 px-2">Billed By</th>' +
+                    '<th class="py-3 px-2">Patient / Dr.</th>' +
+                    '<th class="py-3 px-2">Items</th>' +
+                    '<th class="py-3 px-2 text-right">Gross</th>' +
+                    '<th class="py-3 px-2 text-right">Disc</th>' +
+                    '<th class="py-3 px-2 text-right">CGST / SGST</th>' +
+                    '<th class="py-3 px-2 text-right">Net Amt</th>' +
+                    '<th class="py-3 px-3 text-right">Action</th>' +
+                  '</tr>' +
+                '</thead>' +
+                '<tbody class="divide-y divide-slate-100 text-xs">' + rowsHtml + '</tbody>' +
+              '</table>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+    }
+
+    function confirmDeleteBill(billId) {
+      const bills = getData(STORAGE_KEYS.BILLS, []);
+      const bill = bills.find(function (b) { return b.id === billId; });
+      if (!bill) return;
+      openConfirmModal('Delete Bill Record', 'Permanently delete bill ' + bill.id + ' for "' + bill.borrowerName + '"?', function () {
+        setData(STORAGE_KEYS.BILLS, getData(STORAGE_KEYS.BILLS, []).filter(function (b) { return b.id !== billId; }));
+        showToast('Deleted bill ' + bill.id + '.', 'info');
+        renderAdminTab();
+      });
+    }
+
+    /* ==================== USER PANEL NAVIGATION & VIEWS ==================== */
+
+    function switchUserTab(tab) {
+      state.userTab = tab;
+      state.userSearch = '';
+      renderUserSidebar();
+      renderUserTab();
+    }
+
+    function renderUserSidebar() {
+      const nav = document.getElementById('user-sidebar-nav');
+      if (!nav) return;
+      const cartCount = state.checkoutCart.length;
+
+      const items = [
+        { id: 'stock', label: 'Medicine Stock (Decrease)', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />' },
+        { id: 'stock-request', label: 'Stock Request', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />' },
+        { id: 'checkout', label: 'Checkout & Billing', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />' },
+        { id: 'my-bills', label: 'My Bills', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />' }
+      ];
+
+      nav.innerHTML = items.map(function (item) {
+        const isActive = state.userTab === item.id;
+        const showBadge = item.id === 'checkout' && cartCount > 0;
+        const btnClass = isActive
+          ? 'bg-emerald-600 text-white shadow-sm'
+          : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-900';
+        const badgeClass = isActive
+          ? 'bg-white text-emerald-700'
+          : 'bg-emerald-600 text-white';
+        return '<button type="button" onclick="switchUserTab(\'' + item.id + '\')" class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition cursor-pointer ' + btnClass + '">' +
+          '<span class="flex items-center gap-3">' +
+            '<svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">' + item.icon + '</svg>' +
+            '<span>' + item.label + '</span>' +
+          '</span>' +
+          (showBadge ? '<span class="px-2 py-0.5 text-[11px] font-bold rounded-full ' + badgeClass + '">' + cartCount + '</span>' : '') +
+        '</button>';
+      }).join('');
+    }
+
+    function renderUserTab() {
+      const container = document.getElementById('user-main-content');
+      if (!container) return;
+      switch (state.userTab) {
+        case 'stock': renderUserStock(container); break;
+        case 'stock-request': renderUserStockRequest(container); break;
+        case 'checkout': renderUserCheckout(container); break;
+        case 'my-bills': renderUserMyBills(container); break;
+      }
+    }
+
+    function renderUserStock(container) {
+      const meds = getMedicines();
+      const q = state.userSearch.toLowerCase();
+      const filtered = meds.filter(function (m) {
+        return m.name.toLowerCase().indexOf(q) !== -1 ||
+          (m.mfg || '').toLowerCase().indexOf(q) !== -1 ||
+          (m.batch || '').toLowerCase().indexOf(q) !== -1;
+      });
+
+      const cartItemsCount = state.checkoutCart.length;
+      const totals = calculateCartTotals(state.checkoutCart);
+
+      const rowsHtml = filtered.length === 0
+        ? '<tr><td colspan="7" class="py-8 text-center text-slate-500">No medicines found.</td></tr>'
+        : filtered.map(function (m) {
+            const totalPcs = getTotalAvailablePieces(m);
+            const stockBadge = totalPcs === 0
+              ? 'bg-rose-100 text-rose-700'
+              : (m.quantity <= 15 ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700');
+            const packDisabled = m.quantity === 0 ? 'disabled' : '';
+            const pcsDisabled = totalPcs === 0 ? 'disabled' : '';
+
+            return '<tr class="hover:bg-slate-50/70 transition">' +
+              '<td class="py-3 px-3">' +
+                '<div class="font-semibold text-slate-800">' + escapeHtml(m.name) + '</div>' +
+                (m.hsn ? '<div class="text-[11px] font-mono text-slate-400">HSN: ' + escapeHtml(m.hsn) + '</div>' : '') +
+              '</td>' +
+              '<td class="py-3 px-2 text-xs text-slate-600">' +
+                '<div>' + escapeHtml(m.mfg || '—') + '</div>' +
+                '<div class="text-[11px] text-slate-500">' + escapeHtml(m.batch || '—') + ' &bull; Exp: ' + escapeHtml(m.expDt || '—') + '</div>' +
+              '</td>' +
+              '<td class="py-3 px-2 text-xs text-slate-700 whitespace-nowrap">' + escapeHtml(m.pack) + ' <span class="text-[10px] text-slate-400">(' + m.pcsPerPack + '/pk)</span></td>' +
+              '<td class="py-3 px-2 text-right font-medium text-slate-700">' + formatCurrency(m.mrp) + '</td>' +
+              '<td class="py-3 px-2 text-center text-xs"><span class="text-rose-600 font-semibold">' + m.discPercent + '%</span> / <span class="text-slate-600">' + m.gstPercent + '%</span></td>' +
+              '<td class="py-3 px-2 text-center whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ' + stockBadge + '">' + formatStockDisplay(m) + '</span></td>' +
+              '<td class="py-3 px-3 text-right">' +
+                '<div class="flex flex-col items-end gap-1.5">' +
+                  '<div class="inline-flex items-center gap-1 justify-end">' +
+                    '<button type="button" onclick="userDecreaseStock(\'' + m.id + '\', 1)" ' + packDisabled + ' class="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer">-1 Pack</button>' +
+                    '<input type="number" id="user-dec-' + m.id + '" min="1" max="' + m.quantity + '" placeholder="Qty" ' + packDisabled + ' class="w-14 px-2 py-1 rounded-lg border border-slate-300 text-xs text-center outline-none focus:border-emerald-500 disabled:bg-slate-100" />' +
+                    '<button type="button" onclick="userCustomDecrease(\'' + m.id + '\')" ' + packDisabled + ' class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer">Dec Pack</button>' +
+                  '</div>' +
+                  '<div class="inline-flex items-center gap-1 justify-end">' +
+                    '<input type="number" id="user-pcs-' + m.id + '" min="1" max="' + totalPcs + '" placeholder="Pcs" ' + pcsDisabled + ' class="w-14 px-2 py-1 rounded-lg border border-teal-300 bg-teal-50/30 text-xs text-center outline-none focus:border-teal-500 disabled:bg-slate-100" />' +
+                    '<button type="button" onclick="userDecreasePieces(\'' + m.id + '\')" ' + pcsDisabled + ' class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-teal-600 text-white hover:bg-teal-700 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer">Add Pcs</button>' +
+                  '</div>' +
+                '</div>' +
+              '</td>' +
+            '</tr>';
+          }).join('');
+
+      const stickyBar = cartItemsCount > 0
+        ? '<div class="fixed bottom-4 left-4 right-4 md:left-72 z-30 max-w-4xl mx-auto bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-in no-print">' +
+            '<div class="text-sm">' +
+              '<span class="font-bold text-emerald-400">' + cartItemsCount + ' item(s)</span> ready for billing ' +
+              '<span class="text-slate-300 text-xs block sm:inline sm:ml-2">Net Payable: <strong class="text-white">' + formatCurrency(totals.netAmt) + '</strong></span>' +
+            '</div>' +
+            '<button type="button" onclick="proceedToCheckout()" class="w-full sm:w-auto text-center px-5 py-2.5 sm:py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-extrabold shadow-sm transition cursor-pointer shrink-0">Checkout &amp; Proceed for Billing &rarr;</button>' +
+          '</div>'
+        : '';
+
+      container.innerHTML =
+        '<div class="space-y-6 ' + (cartItemsCount > 0 ? 'pb-24' : '') + '">' +
+          '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">' +
+            '<div>' +
+              '<h2 class="text-xl sm:text-2xl font-bold text-slate-900">Medicine Stock</h2>' +
+              '<p class="text-sm text-slate-500 mt-0.5"><span class="font-semibold text-emerald-700">Checkout &amp; Proceed for Billing</span>.</p>' +
+            '</div>' +
+            '<span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold self-start">Billing Invoice</span>' +
+          '</div>' +
+
+          '<div class="p-4 rounded-2xl border ' + (cartItemsCount > 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-white border-slate-200') + ' shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">' +
+            '<div>' +
+              '<div class="text-sm font-bold ' + (cartItemsCount > 0 ? 'text-emerald-900' : 'text-slate-700') + '">' +
+                (cartItemsCount > 0 ? cartItemsCount + ' medicine item(s) queued for billing' : 'No medicines for billing yet') +
+              '</div>' +
+              '<div class="text-xs ' + (cartItemsCount > 0 ? 'text-emerald-700' : 'text-slate-500') + ' mt-0.5">' +
+                (cartItemsCount > 0 ? 'Gross: ' + formatCurrency(totals.grossTotal) + ' &bull; Net Payable: <strong>' + formatCurrency(totals.netAmt) + '</strong>' : 'Use Pack or Pcs on any medicine below to queue items for billing.') +
+              '</div>' +
+            '</div>' +
+            '<button type="button" onclick="proceedToCheckout()" ' + (cartItemsCount === 0 ? 'disabled' : '') + ' class="px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm transition shrink-0 ' + (cartItemsCount > 0 ? 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer' : 'bg-slate-200 text-slate-500 cursor-not-allowed') + '">' +
+              (cartItemsCount > 0 ? 'Checkout &amp; Proceed for Billing &rarr;' : 'Proceed to Checkout (0)') +
+            '</button>' +
+          '</div>' +
+
+          '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">' +
+            '<div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
+              '<h3 class="font-bold text-slate-800">Available Medicines (' + filtered.length + ')</h3>' +
+              '<input type="text" value="' + escapeHtml(state.userSearch) + '" oninput="updateUserSearch(this.value)" placeholder="Search medicine, mfg, batch..." class="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm" />' +
+            '</div>' +
+
+            '<div class="sm:hidden px-4 py-1.5 bg-slate-50/80 border-b border-slate-100 text-[11px] font-medium text-slate-400 text-right">&larr; Swipe table horizontally &rarr;</div>' +
+            '<div class="overflow-x-auto">' +
+              '<table class="w-full text-left border-collapse">' +
+                '<thead>' +
+                  '<tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">' +
+                    '<th class="py-3 px-3">Medicine</th>' +
+                    '<th class="py-3 px-2">Mfg / Batch / ExpDt</th>' +
+                    '<th class="py-3 px-2">Pack</th>' +
+                    '<th class="py-3 px-2 text-right">MRP</th>' +
+                    '<th class="py-3 px-2 text-center">Disc% / GST%</th>' +
+                    '<th class="py-3 px-2 text-center">Live Stock</th>' +
+                    '<th class="py-3 px-3 text-right">Decrease Stock (Pack / Loose Pcs)</th>' +
+                  '</tr>' +
+                '</thead>' +
+                '<tbody class="divide-y divide-slate-100 text-xs sm:text-sm">' + rowsHtml + '</tbody>' +
+              '</table>' +
+            '</div>' +
+          '</div>' +
+
+          stickyBar +
+        '</div>';
+    }
+
+    function proceedToCheckout() {
+      if (state.checkoutCart.length === 0) {
+        showToast('Decrease at least one medicine before proceeding to checkout.', 'error');
+        return;
+      }
+      switchUserTab('checkout');
+      setTimeout(function () {
+        const el = document.getElementById('borrower-name-input');
+        if (el) el.focus();
+      }, 60);
+    }
+
+    function updateUserSearch(val) {
+      state.userSearch = val;
+      renderUserTab();
+      const input = document.querySelector('#user-main-content input[placeholder*="Search"]');
+      if (input) {
+        input.focus();
+        input.setSelectionRange(val.length, val.length);
+      }
+    }
+
+    function userDecreaseStock(medId, amount) {
+      const dec = parseInt(amount, 10);
+      if (isNaN(dec) || dec <= 0) {
+        showToast('Enter a valid pack quantity (at least 1).', 'error');
+        return;
+      }
+
+      const meds = getMedicines();
+      const med = meds.find(function (m) { return m.id === medId; });
+      if (!med) return;
+
+      if (dec > med.quantity) {
+        showToast('Only ' + med.quantity + ' full pack(s) available in stock.', 'error');
+        return;
+      }
+
+      const totalPcs = getTotalAvailablePieces(med);
+      setStockFromTotalPieces(med, totalPcs - (dec * med.pcsPerPack));
+      med.updatedAt = new Date().toISOString();
+      setData(STORAGE_KEYS.MEDICINES, meds);
+
+      const existing = state.checkoutCart.find(function (c) {
+        return c.medId === med.id && c.saleMode === 'pack';
+      });
+      if (existing) {
+        existing.qty += dec;
+      } else {
+        state.checkoutCart.push({
+          medId: med.id,
+          name: med.name,
+          qty: dec,
+          saleMode: 'pack',
+          pack: med.pack || '10 Tabs',
+          pcsPerPack: med.pcsPerPack || 10,
+          mfg: med.mfg || '',
+          batch: med.batch || '',
+          expDt: med.expDt || '',
+          hsn: med.hsn || '',
+          discPercent: med.discPercent,
+          gstPercent: med.gstPercent,
+          mrp: med.mrp
+        });
+      }
+
+      showToast('Deducted ' + dec + ' Pack(s) of "' + med.name + '". Click Checkout when ready.', 'success');
+      renderUserSidebar();
+      renderUserTab();
+    }
+
+    function userCustomDecrease(medId) {
+      const input = document.getElementById('user-dec-' + medId);
+      if (!input) return;
+      userDecreaseStock(medId, input.value);
+    }
+
+    function userDecreasePieces(medId) {
+      const input = document.getElementById('user-pcs-' + medId);
+      const pcs = input ? parseInt(input.value, 10) : NaN;
+      if (isNaN(pcs) || pcs <= 0) {
+        showToast('Enter a valid piece quantity (at least 1).', 'error');
+        if (input) input.focus();
+        return;
+      }
+
+      const meds = getMedicines();
+      const med = meds.find(function (m) { return m.id === medId; });
+      if (!med) return;
+
+      const totalPcs = getTotalAvailablePieces(med);
+      if (pcs > totalPcs) {
+        showToast('Only ' + totalPcs + ' piece(s) available in stock.', 'error');
+        return;
+      }
+
+      setStockFromTotalPieces(med, totalPcs - pcs);
+      med.updatedAt = new Date().toISOString();
+      setData(STORAGE_KEYS.MEDICINES, meds);
+
+      const existing = state.checkoutCart.find(function (c) {
+        return c.medId === med.id && c.saleMode === 'piece';
+      });
+      if (existing) {
+        existing.qty += pcs;
+      } else {
+        state.checkoutCart.push({
+          medId: med.id,
+          name: med.name,
+          qty: pcs,
+          saleMode: 'piece',
+          pack: med.pack || '10 Tabs',
+          pcsPerPack: med.pcsPerPack || 10,
+          mfg: med.mfg || '',
+          batch: med.batch || '',
+          expDt: med.expDt || '',
+          hsn: med.hsn || '',
+          discPercent: med.discPercent,
+          gstPercent: med.gstPercent,
+          mrp: med.mrp
+        });
+      }
+
+      showToast('Added ' + pcs + ' Pcs of "' + med.name + '" to Checkout.', 'success');
+      renderUserSidebar();
+      renderUserTab();
+    }
+
+    function renderUserStockRequest(container) {
+      const meds = getMedicines();
+      const q = state.userSearch.toLowerCase();
+      const filtered = meds.filter(function (m) {
+        return m.name.toLowerCase().indexOf(q) !== -1 ||
+          (m.mfg || '').toLowerCase().indexOf(q) !== -1 ||
+          (m.batch || '').toLowerCase().indexOf(q) !== -1;
+      });
+
+      const myRequests = getData(STORAGE_KEYS.STOCK_REQUESTS, []).filter(function (r) {
+        return r.username === state.currentUser.username;
+      });
+
+      const medRows = filtered.length === 0
+        ? '<tr><td colspan="4" class="py-8 text-center text-slate-500">No medicines found.</td></tr>'
+        : filtered.map(function (m) {
+            const totalPcs = getTotalAvailablePieces(m);
+            const badgeCls = totalPcs === 0
+              ? 'bg-rose-100 text-rose-700'
+              : (m.quantity <= 15 ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700');
+            return '<tr class="hover:bg-slate-50/70 transition">' +
+              '<td class="py-3 px-4">' +
+                '<div class="font-semibold text-slate-800">' + escapeHtml(m.name) + '</div>' +
+                '<div class="text-xs text-slate-500">' + escapeHtml(m.mfg || '—') + ' &bull; Batch: <span class="font-mono">' + escapeHtml(m.batch || '—') + '</span></div>' +
+              '</td>' +
+              '<td class="py-3 px-4 font-medium text-slate-700">' + formatCurrency(m.mrp) + '</td>' +
+              '<td class="py-3 px-4"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ' + badgeCls + '">' + (totalPcs === 0 ? '0 (Out of Stock)' : formatStockDisplay(m)) + '</span></td>' +
+              '<td class="py-3 px-4 text-right">' +
+                '<div class="inline-flex items-center gap-1.5 justify-end">' +
+                  '<input type="number" id="req-qty-' + m.id + '" min="1" step="1" placeholder="Packs" class="w-20 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs text-center outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />' +
+                  '<button type="button" onclick="submitStockRequest(\'' + m.id + '\')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs transition cursor-pointer">Send Request</button>' +
+                '</div>' +
+              '</td>' +
+            '</tr>';
+          }).join('');
+
+      const reqRows = myRequests.length === 0
+        ? '<tr><td colspan="5" class="py-8 text-center text-slate-500">You have not sent any stock requests yet.</td></tr>'
+        : myRequests.map(function (r) {
+            return '<tr class="hover:bg-slate-50/70 transition">' +
+              '<td class="py-3 px-4 text-xs text-slate-500">' + formatDateTime(r.createdAt) + '</td>' +
+              '<td class="py-3 px-4 font-semibold text-slate-800">' + escapeHtml(r.medicineName) + '</td>' +
+              '<td class="py-3 px-4 text-center font-semibold text-slate-700">' + r.requestedQty + ' Pk</td>' +
+              '<td class="py-3 px-4 text-center font-bold ' + (r.approvedQty !== null ? 'text-emerald-700' : 'text-slate-400') + '">' + (r.approvedQty !== null ? r.approvedQty + ' Pk' : '—') + '</td>' +
+              '<td class="py-3 px-4 text-right"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ' + (r.status === 'Pending' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700') + '">' + escapeHtml(r.status) + '</span></td>' +
+            '</tr>';
+          }).join('');
+
+      container.innerHTML =
+        '<div class="space-y-6">' +
+          '<div>' +
+            '<h2 class="text-xl sm:text-2xl font-bold text-slate-900">Stock Request</h2>' +
+            '<p class="text-sm text-slate-500 mt-0.5">Select any medicine below and enter the quantity (Packs) needed. Your request will be sent to Admin for approval before stock is updated.</p>' +
+          '</div>' +
+
+          '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">' +
+            '<div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
+              '<h3 class="font-bold text-slate-800">All Medicines (' + filtered.length + ')</h3>' +
+              '<input type="text" value="' + escapeHtml(state.userSearch) + '" oninput="updateUserSearch(this.value)" placeholder="Search medicine name..." class="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm" />' +
+            '</div>' +
+            '<div class="sm:hidden px-4 py-1.5 bg-slate-50/80 border-b border-slate-100 text-[11px] font-medium text-slate-400 text-right">&larr; Swipe table horizontally &rarr;</div>' +
+            '<div class="overflow-x-auto">' +
+              '<table class="w-full text-left border-collapse">' +
+                '<thead>' +
+                  '<tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">' +
+                    '<th class="py-3 px-4">Medicine &amp; Batch</th>' +
+                    '<th class="py-3 px-4">MRP (₹)</th>' +
+                    '<th class="py-3 px-4">Live Stock</th>' +
+                    '<th class="py-3 px-4 text-right">Request Stock (Packs)</th>' +
+                  '</tr>' +
+                '</thead>' +
+                '<tbody class="divide-y divide-slate-100 text-sm">' + medRows + '</tbody>' +
+              '</table>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">' +
+            '<div class="p-4 border-b border-slate-200"><h3 class="font-bold text-slate-800">My Stock Requests (' + myRequests.length + ')</h3></div>' +
+            '<div class="sm:hidden px-4 py-1.5 bg-slate-50/80 border-b border-slate-100 text-[11px] font-medium text-slate-400 text-right">&larr; Swipe table horizontally &rarr;</div>' +
+            '<div class="overflow-x-auto">' +
+              '<table class="w-full text-left border-collapse">' +
+                '<thead>' +
+                  '<tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">' +
+                    '<th class="py-3 px-4">Date &amp; Time</th>' +
+                    '<th class="py-3 px-4">Medicine</th>' +
+                    '<th class="py-3 px-4 text-center">Requested Qty</th>' +
+                    '<th class="py-3 px-4 text-center">Approved Qty</th>' +
+                    '<th class="py-3 px-4 text-right">Status</th>' +
+                  '</tr>' +
+                '</thead>' +
+                '<tbody class="divide-y divide-slate-100 text-sm">' + reqRows + '</tbody>' +
+              '</table>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+    }
+
+    function submitStockRequest(medId) {
+      const input = document.getElementById('req-qty-' + medId);
+      const qty = input ? parseInt(input.value, 10) : NaN;
+
+      if (isNaN(qty) || qty < 1) {
+        showToast('Please enter a valid quantity (at least 1 pack).', 'error');
+        if (input) input.focus();
+        return;
+      }
+
+      const meds = getMedicines();
+      const med = meds.find(function (m) { return m.id === medId; });
+      if (!med) return;
+
+      const requests = getData(STORAGE_KEYS.STOCK_REQUESTS, []);
+      requests.unshift({
+        id: generateId('REQ'),
+        medId: med.id,
+        medicineName: med.name,
+        batch: med.batch || '',
+        price: med.mrp,
+        requestedQty: qty,
+        approvedQty: null,
+        status: 'Pending',
+        username: state.currentUser.username,
+        userFullName: state.currentUser.fullName,
+        createdAt: new Date().toISOString(),
+        approvedAt: null
+      });
+      setData(STORAGE_KEYS.STOCK_REQUESTS, requests);
+
+      showToast('Stock request sent to Admin for approval!', 'success');
+      renderUserTab();
+    }
+
+    function updateCartItemPack(index, value) {
+      if (state.checkoutCart[index]) {
+        state.checkoutCart[index].pack = value;
+      }
+    }
+
+    function renderUserCheckout(container) {
+      const totals = calculateCartTotals(state.checkoutCart);
+
+      const cartRows = state.checkoutCart.length === 0
+        ? '<tr><td colspan="12" class="py-12 text-center text-slate-400"><p class="text-sm font-medium text-slate-500">Your checkout cart is empty.</p><p class="text-xs text-slate-400 mt-1">Decrease a medicine from Stock to start billing.</p></td></tr>'
+        : state.checkoutCart.map(function (item, idx) {
+            const unitRate = calculateItemUnitRate(item);
+            const gross = calculateItemGross(item);
+            const lineTotal = gross * (1 - (item.discPercent || 0) / 100);
+            const qtyLabel = item.saleMode === 'piece' ? (item.qty + ' Pcs') : (item.qty + ' Pack');
+            const rateLabel = formatCurrency(unitRate);
+
+            return '<tr class="hover:bg-slate-50/60 transition">' +
+              '<td class="py-3 px-3 font-semibold text-slate-800">' + escapeHtml(item.name) + '</td>' +
+              '<td class="py-3 px-2 text-center font-bold whitespace-nowrap ' + (item.saleMode === 'piece' ? 'text-teal-700' : 'text-slate-700') + '">' + qtyLabel + '</td>' +
+              '<td class="py-3 px-2"><input type="text" value="' + escapeHtml(item.pack || '') + '" oninput="updateCartItemPack(' + idx + ', this.value)" placeholder="Pack" disabled class="w-24 px-2 py-1 rounded-lg border border-emerald-300 bg-emerald-50/30 text-xs text-slate-800 focus:border-emerald-500 outline-none" /></td>' +
+              '<td class="py-3 px-2 text-slate-600">' + escapeHtml(item.mfg || '—') + '</td>' +
+              '<td class="py-3 px-2 font-mono text-slate-600">' + escapeHtml(item.batch || '—') + '</td>' +
+              '<td class="py-3 px-2 text-slate-600">' + escapeHtml(item.expDt || '—') + '</td>' +
+              '<td class="py-3 px-2 font-mono text-slate-600">' + escapeHtml(item.hsn || '—') + '</td>' +
+              '<td class="py-3 px-2 text-center text-rose-600 font-semibold">' + item.discPercent + '%</td>' +
+              '<td class="py-3 px-2 text-center text-slate-700">' + item.gstPercent + '%</td>' +
+              '<td class="py-3 px-2 text-right text-slate-600 whitespace-nowrap">' + rateLabel + '</td>' +
+              '<td class="py-3 px-2 text-right font-semibold text-slate-900">' + formatCurrency(lineTotal) + '</td>' +
+              '<td class="py-3 px-3 text-right"><button type="button" onclick="removeCartItem(' + idx + ')" class="text-rose-600 hover:text-rose-800 text-xs font-semibold cursor-pointer">Remove</button></td>' +
+            '</tr>';
+          }).join('');
+
+      container.innerHTML =
+        '<div class="space-y-6">' +
+          '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
+            '<div>' +
+              '<h2 class="text-xl sm:text-2xl font-bold text-slate-900">Checkout &amp; Billing</h2>' +
+              '<p class="text-sm text-slate-500 mt-0.5">Enter Patient &amp; Dr. Name, verify Packs/Pieces, and complete the GST invoice.</p>' +
+            '</div>' +
+            '<div class="flex flex-wrap gap-2">' +
+              '<button type="button" onclick="switchUserTab(\'stock\')" class="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-xs font-semibold transition cursor-pointer">+ Add Another Medicine</button>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">' +
+            '<div class="p-5 border-b border-slate-200 bg-slate-50/70 grid grid-cols-1 sm:grid-cols-3 gap-4">' +
+              '<div>' +
+                '<label for="borrower-name-input" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Patient Name <span class="text-rose-500">*</span></label>' +
+                '<input type="text" id="borrower-name-input" placeholder="Enter patient / buyer full name" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm" />' +
+              '</div>' +
+              '<div>' +
+                '<label for="doctor-name-input" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Dr. Name</label>' +
+                '<input type="text" id="doctor-name-input" placeholder="e.g. Dr. A. Sharma" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm" />' +
+              '</div>' +
+              '<div>' +
+                '<label for="borrower-contact-input" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Contact Number <span class="text-slate-400 font-normal">(Optional)</span></label>' +
+                '<input type="tel" id="borrower-contact-input" placeholder="e.g. 9876543210" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm" />' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="sm:hidden px-4 py-1.5 bg-slate-50/80 border-b border-slate-100 text-[11px] font-medium text-slate-400 text-right">&larr; Swipe table horizontally &rarr;</div>' +
+            '<div class="overflow-x-auto">' +
+              '<table class="w-full text-left border-collapse">' +
+                '<thead>' +
+                  '<tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">' +
+                    '<th class="py-3 px-3">Medicine Name</th>' +
+                    '<th class="py-3 px-2 text-center">Qty</th>' +
+                    '<th class="py-3 px-2">Pack (Editable)</th>' +
+                    '<th class="py-3 px-2">Mfg</th>' +
+                    '<th class="py-3 px-2">Batch</th>' +
+                    '<th class="py-3 px-2">ExpDt</th>' +
+                    '<th class="py-3 px-2">HSN</th>' +
+                    '<th class="py-3 px-2 text-center">Disc%</th>' +
+                    '<th class="py-3 px-2 text-center">GST%</th>' +
+                    '<th class="py-3 px-2 text-right">Rate / MRP</th>' +
+                    '<th class="py-3 px-2 text-right">Total</th>' +
+                    '<th class="py-3 px-3 text-right">Action</th>' +
+                  '</tr>' +
+                '</thead>' +
+                '<tbody class="divide-y divide-slate-100 text-xs">' + cartRows + '</tbody>' +
+              '</table>' +
+            '</div>' +
+
+            '<div class="p-6 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-end justify-between gap-6">' +
+              '<div class="text-xs text-slate-500 max-w-xs">Removing an item from the cart automatically restores its exact Packs or Loose Pieces back to inventory. GST is calculated inclusively on discounted MRP.</div>' +
+              '<div class="w-full sm:w-80 bg-white p-4 rounded-xl border border-emerald-200 shadow-xs space-y-1.5">' +
+                '<div class="flex justify-between text-sm text-slate-600"><span>Gross Amt</span><span class="font-semibold text-slate-800">' + formatCurrency(totals.grossTotal) + '</span></div>' +
+                '<div class="flex justify-between text-sm text-rose-600 font-semibold"><span>Discount Amt</span><span>- ' + formatCurrency(totals.totalDiscount) + '</span></div>' +
+                '<div class="flex justify-between text-xs text-slate-600 pt-1 border-t border-slate-100"><span>CGST Amt</span><span class="font-medium text-slate-800">' + formatCurrency(totals.cgstAmt) + '</span></div>' +
+                '<div class="flex justify-between text-xs text-slate-600"><span>SGST Amt</span><span class="font-medium text-slate-800">' + formatCurrency(totals.sgstAmt) + '</span></div>' +
+                '<div class="pt-2.5 border-t border-slate-200 flex justify-between items-center"><span class="text-sm font-bold text-slate-900">Net Amt</span><span class="text-xl font-extrabold text-emerald-700">' + formatCurrency(totals.netAmt) + '</span></div>' +
+                '<button type="button" onclick="completeCheckout()" ' + (state.checkoutCart.length === 0 ? 'disabled' : '') + ' class="w-full mt-3 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm shadow-sm transition cursor-pointer">Complete Bill &amp; Print</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+    }
+
+    function removeCartItem(index) {
+      const item = state.checkoutCart[index];
+      if (item && item.medId) {
+        const meds = getMedicines();
+        const med = meds.find(function (m) { return m.id === item.medId; });
+        if (med) {
+          const totalPcs = getTotalAvailablePieces(med);
+          const restorePcs = item.saleMode === 'piece'
+            ? item.qty
+            : (item.qty * (item.pcsPerPack || med.pcsPerPack || 10));
+          setStockFromTotalPieces(med, totalPcs + restorePcs);
+          med.updatedAt = new Date().toISOString();
+          setData(STORAGE_KEYS.MEDICINES, meds);
+        }
+      }
+      state.checkoutCart.splice(index, 1);
+      renderUserSidebar();
+      renderUserTab();
+    }
+
+    function completeCheckout() {
+      const nameInput = document.getElementById('borrower-name-input');
+      const doctorInput = document.getElementById('doctor-name-input');
+      const contactInput = document.getElementById('borrower-contact-input');
+      const borrowerName = nameInput ? nameInput.value.trim() : '';
+      const doctorName = doctorInput ? doctorInput.value.trim() : '';
+      const borrowerContact = contactInput ? contactInput.value.trim() : '';
+
+      if (!borrowerName) {
+        showToast('Please enter the Patient Name.', 'error');
+        if (nameInput) nameInput.focus();
+        return;
+      }
+
+      if (state.checkoutCart.length === 0) {
+        showToast('Checkout cart is empty.', 'error');
+        return;
+      }
+
+      const totals = calculateCartTotals(state.checkoutCart);
+      const store = getStoreSettings();
+
+      const newBill = {
+        id: generateId('INV'),
+        borrowerName: borrowerName,
+        doctorName: doctorName,
+        borrowerContact: borrowerContact,
+        storeSnapshot: {
+          storeName: store.storeName,
+          gstin: store.gstin,
+          phone: store.phone,
+          dlNo: store.dlNo
+        },
+        billedBy: state.currentUser.fullName,
+        billedByUsername: state.currentUser.username,
+        items: state.checkoutCart.map(function (i) {
+          const gross = calculateItemGross(i);
+          const lineTotal = gross * (1 - (i.discPercent || 0) / 100);
+          return {
+            name: i.name,
+            qty: i.qty,
+            saleMode: i.saleMode || 'pack',
+            pack: (i.pack || '10 Tabs').trim(),
+            pcsPerPack: i.pcsPerPack || 10,
+            mfg: i.mfg || '',
+            batch: i.batch || '',
+            expDt: i.expDt || '',
+            hsn: i.hsn || '',
+            discPercent: i.discPercent,
+            gstPercent: i.gstPercent,
+            mrp: i.mrp,
+            total: lineTotal
+          };
+        }),
+        grossTotal: totals.grossTotal,
+        discountAmount: totals.totalDiscount,
+        cgstAmt: totals.cgstAmt,
+        sgstAmt: totals.sgstAmt,
+        netAmt: totals.netAmt,
+        createdAt: new Date().toISOString()
+      };
+
+      const bills = getData(STORAGE_KEYS.BILLS, []);
+      bills.unshift(newBill);
+      setData(STORAGE_KEYS.BILLS, bills);
+
+      state.checkoutCart = [];
+      showToast('Bill ' + newBill.id + ' saved & synced to Admin!', 'success');
+      renderUserSidebar();
+      renderUserTab();
+      openBillModal(newBill.id);
+    }
+
+    function renderUserMyBills(container) {
+      const bills = getData(STORAGE_KEYS.BILLS, []).filter(function (b) {
+        return b.billedByUsername === state.currentUser.username;
+      });
+
+      const rowsHtml = bills.length === 0
+        ? '<tr><td colspan="7" class="py-10 text-center text-slate-500">You have not generated any bills yet.</td></tr>'
+        : bills.map(function (b) {
+            const gross = Number(b.grossTotal !== undefined ? b.grossTotal : b.subtotal) || 0;
+            const net = Number(b.netAmt !== undefined ? b.netAmt : b.finalTotal) || 0;
+            return '<tr class="hover:bg-slate-50/70 transition">' +
+              '<td class="py-3 px-4">' +
+                '<div class="font-mono text-xs font-bold text-slate-800">' + escapeHtml(b.id) + '</div>' +
+                '<div class="text-xs text-slate-500">' + formatDateTime(b.createdAt) + '</div>' +
+              '</td>' +
+              '<td class="py-3 px-4">' +
+                '<div class="font-semibold text-slate-800">' + escapeHtml(b.borrowerName) + '</div>' +
+                (b.doctorName ? '<div class="text-xs text-slate-500">Dr: ' + escapeHtml(b.doctorName) + '</div>' : '') +
+              '</td>' +
+              '<td class="py-3 px-4 text-xs text-slate-600">' + formatBillItemsSummary(b.items) + '</td>' +
+              '<td class="py-3 px-4 text-right text-slate-600">' + formatCurrency(gross) + '</td>' +
+              '<td class="py-3 px-4 text-right text-rose-600 font-medium">-' + formatCurrency(b.discountAmount) + '</td>' +
+              '<td class="py-3 px-4 text-right font-bold text-emerald-700">' + formatCurrency(net) + '</td>' +
+              '<td class="py-3 px-4 text-right"><button type="button" onclick="openBillModal(\'' + b.id + '\')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition cursor-pointer">Print Bill</button></td>' +
+            '</tr>';
+          }).join('');
+
+      container.innerHTML =
+        '<div class="space-y-6">' +
+          '<div>' +
+            '<h2 class="text-xl sm:text-2xl font-bold text-slate-900">My Bills</h2>' +
+            '<p class="text-sm text-slate-500 mt-0.5">All bills created by you. Click "Print Bill" to reprint any invoice.</p>' +
+          '</div>' +
+          '<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">' +
+            '<div class="sm:hidden px-4 py-1.5 bg-slate-50/80 border-b border-slate-100 text-[11px] font-medium text-slate-400 text-right">&larr; Swipe table horizontally &rarr;</div>' +
+            '<div class="overflow-x-auto">' +
+              '<table class="w-full text-left border-collapse">' +
+                '<thead>' +
+                  '<tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">' +
+                    '<th class="py-3 px-4">Bill ID &amp; Date</th>' +
+                    '<th class="py-3 px-4">Patient / Dr.</th>' +
+                    '<th class="py-3 px-4">Items</th>' +
+                    '<th class="py-3 px-4 text-right">Gross</th>' +
+                    '<th class="py-3 px-4 text-right">Discount</th>' +
+                    '<th class="py-3 px-4 text-right">Net Amt</th>' +
+                    '<th class="py-3 px-4 text-right">Action</th>' +
+                  '</tr>' +
+                '</thead>' +
+                '<tbody class="divide-y divide-slate-100 text-sm">' + rowsHtml + '</tbody>' +
+              '</table>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+    }
+
+    /* ==================== PRINTABLE BILL MODAL ==================== */
+
+    function openBillModal(billId) {
+      const bills = getData(STORAGE_KEYS.BILLS, []);
+      const bill = bills.find(function (b) { return b.id === billId; });
+      if (!bill) {
+        showToast('Bill record not found.', 'error');
+        return;
+      }
+
+      const store = bill.storeSnapshot || getStoreSettings();
+      const grossTotal = Number(bill.grossTotal !== undefined ? bill.grossTotal : bill.subtotal) || 0;
+      const discountAmount = Number(bill.discountAmount) || 0;
+      const netAmt = Number(bill.netAmt !== undefined ? bill.netAmt : bill.finalTotal) || 0;
+      const cgstAmt = bill.cgstAmt !== undefined ? Number(bill.cgstAmt) : 0;
+      const sgstAmt = bill.sgstAmt !== undefined ? Number(bill.sgstAmt) : 0;
+
+      const itemRows = (bill.items || []).map(function (item) {
+        const mrp = calculateItemUnitRate(item);
+        const lineTotal = Number(item.total !== undefined ? item.total : item.amount) || 0;
+        const disc = item.discPercent !== undefined ? item.discPercent : 22;
+        const gst = item.gstPercent !== undefined ? item.gstPercent : 12;
+        const qtyText = item.saleMode === 'piece' ? (item.qty + ' Pcs') : (item.qty + ' Pack');
+        return '<tr>' +
+          '<td class="py-2 px-1.5 font-semibold text-slate-800 print-wrap">' + escapeHtml(item.name) + '</td>' +
+          '<td class="py-2 px-1 text-center text-slate-700">' + qtyText + '</td>' +
+          '<td class="py-2 px-1 text-slate-700">' + escapeHtml(item.pack || item.unit || '10 Tabs') + '</td>' +
+          '<td class="py-2 px-1 text-slate-600">' + escapeHtml(item.mfg || '—') + '</td>' +
+          '<td class="py-2 px-1 font-mono text-slate-600">' + escapeHtml(item.batch || '—') + '</td>' +
+          '<td class="py-2 px-1 text-slate-600">' + escapeHtml(item.expDt || '—') + '</td>' +
+          '<td class="py-2 px-1 font-mono text-slate-600">' + escapeHtml(item.hsn || '—') + '</td>' +
+          '<td class="py-2 px-1 text-center text-rose-600">' + disc + '%</td>' +
+          '<td class="py-2 px-1 text-center text-slate-700">' + gst + '%</td>' +
+          '<td class="py-2 px-1 text-right text-slate-700">' + formatCurrency(mrp) + '</td>' +
+          '<td class="py-2 px-1.5 text-right font-semibold text-slate-900">' + formatCurrency(lineTotal) + '</td>' +
+        '</tr>';
+      }).join('');
+
+      const invoiceHtml =
+        '<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b-2 border-emerald-600">' +
+          '<div>' +
+            '<h1 class="text-2xl font-extrabold text-emerald-700 tracking-tight">' + escapeHtml(store.storeName || 'ABC Pharmacy') + '</h1>' +
+            '<p class="text-xs text-slate-500 mt-0.5">Medicine Store &amp; Healthcare Center</p>' +
+            '<div class="mt-1.5 text-xs text-slate-700 space-y-0.5">' +
+              '<div><span class="font-semibold">GSTIN No:</span> <span class="font-mono">' + escapeHtml(store.gstin || '—') + '</span></div>' +
+              '<div><span class="font-semibold">Phone No:</span> ' + escapeHtml(store.phone || '—') + '</div>' +
+              '<div><span class="font-semibold">D.L. No:</span> ' + escapeHtml(store.dlNo || '—') + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="sm:text-right text-xs space-y-1">' +
+            '<div class="inline-block px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-800 font-bold uppercase tracking-wider text-[11px]">Tax Invoice / Cash Memo</div>' +
+            '<div class="font-bold text-slate-800 text-sm">Bill No: <span class="font-mono">' + escapeHtml(bill.id) + '</span></div>' +
+            '<div class="text-slate-600">Date: ' + formatDateTime(bill.createdAt) + '</div>' +
+            '<div class="text-slate-600">Billed By: <span class="font-semibold text-slate-800">' + escapeHtml(bill.billedBy) + '</span></div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="py-3.5 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">' +
+          '<div>' +
+            '<span class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold block">Patient Name</span>' +
+            '<span class="text-base font-bold text-slate-900">' + escapeHtml(bill.borrowerName) + '</span>' +
+            (bill.borrowerContact ? '<span class="block text-xs text-slate-500">Contact: ' + escapeHtml(bill.borrowerContact) + '</span>' : '') +
+          '</div>' +
+          '<div class="sm:text-right">' +
+            '<span class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold block">Dr. Name</span>' +
+            '<span class="text-base font-bold text-slate-900">' + escapeHtml(bill.doctorName || '—') + '</span>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="py-4 overflow-x-auto">' +
+          '<table class="w-full text-left border-collapse text-xs">' +
+            '<thead>' +
+              '<tr class="border-b border-slate-300 text-[10px] uppercase text-slate-500 bg-slate-50">' +
+                '<th class="py-2 px-1.5">Medicine Name</th>' +
+                '<th class="py-2 px-1 text-center">Qty</th>' +
+                '<th class="py-2 px-1">Pack</th>' +
+                '<th class="py-2 px-1">Mfg</th>' +
+                '<th class="py-2 px-1">Batch</th>' +
+                '<th class="py-2 px-1">ExpDt</th>' +
+                '<th class="py-2 px-1">HSN</th>' +
+                '<th class="py-2 px-1 text-center">Disc%</th>' +
+                '<th class="py-2 px-1 text-center">GST%</th>' +
+                '<th class="py-2 px-1 text-right">MRP</th>' +
+                '<th class="py-2 px-1.5 text-right">Total</th>' +
+              '</tr>' +
+            '</thead>' +
+            '<tbody class="divide-y divide-slate-100">' + itemRows + '</tbody>' +
+          '</table>' +
+        '</div>' +
+
+        '<div class="pt-4 border-t border-slate-300 flex justify-end">' +
+          '<div class="w-full sm:w-72 space-y-1.5 text-sm">' +
+            '<div class="flex justify-between text-slate-600"><span>Gross Amt:</span><span class="font-medium text-slate-800">' + formatCurrency(grossTotal) + '</span></div>' +
+            '<div class="flex justify-between text-rose-600 font-medium"><span>Discount Amt:</span><span>- ' + formatCurrency(discountAmount) + '</span></div>' +
+            '<div class="flex justify-between text-xs text-slate-600 pt-1 border-t border-slate-100"><span>CGST Amt:</span><span class="font-medium text-slate-800">' + formatCurrency(cgstAmt) + '</span></div>' +
+            '<div class="flex justify-between text-xs text-slate-600"><span>SGST Amt:</span><span class="font-medium text-slate-800">' + formatCurrency(sgstAmt) + '</span></div>' +
+            '<div class="pt-2 border-t border-slate-300 flex justify-between items-center text-base font-extrabold text-slate-900"><span>Net Amt:</span><span class="text-emerald-700 text-lg">' + formatCurrency(netAmt) + '</span></div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="mt-8 pt-4 border-t border-dashed border-slate-300 text-center text-xs text-slate-500">' +
+          'Thank you for choosing ABC Pharmacy. Wishing you good health! Medicine will be exchanged within 10days of purchasing medicine with original bill.' +
+          'Medicine Changing Time 2 P.M to 4 P.M.' +
+        '</div>';
+
+      document.getElementById('printable-bill-area').innerHTML = invoiceHtml;
+      const printRoot = document.getElementById('print-root');
+      if (printRoot) printRoot.innerHTML = invoiceHtml;
+      document.getElementById('bill-modal').classList.remove('hidden');
+    }
+
+    function printCurrentBill() {
+      const billArea = document.getElementById('printable-bill-area');
+      const printRoot = document.getElementById('print-root');
+      if (!billArea || !printRoot || !billArea.innerHTML.trim()) {
+        showToast('No bill content available to print.', 'error');
+        return;
+      }
+      printRoot.innerHTML = billArea.innerHTML;
+      requestAnimationFrame(function () {
+        setTimeout(function () {
+          window.print();
+        }, 50);
+      });
+    }
+
+    function closeBillModal() {
+      document.getElementById('bill-modal').classList.add('hidden');
+      const printRoot = document.getElementById('print-root');
+      if (printRoot) printRoot.innerHTML = '';
+    }
+
+    /* ==================== CONFIRMATION MODAL ==================== */
+
+    let confirmCallback = null;
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onConfirm;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      confirmCallback = null;
+      document.getElementById('confirm-modal').classList.add('hidden');
+    }
+
+    /* ==================== INITIALIZATION ==================== */
+
+    async function initApp() {
+      try {
+        initFirestore();
+        await loadAndSubscribeFirestore();
+        seedInitialData();
+
+        const adminLoginForm = document.getElementById('admin-login-form');
+        if (adminLoginForm) {
+          adminLoginForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const username = document.getElementById('admin-username').value.trim();
+            const password = document.getElementById('admin-password').value;
+            if (username === 'admin' && password === 'admin123') {
+              state.adminLoggedIn = true;
+              safeSessionSet(SESSION_KEYS.ADMIN, 'true');
+              showToast('Signed in to Admin Panel.', 'indigo');
+              handleRoute();
+            } else {
+              showToast('Invalid Admin credentials. Use admin / admin123.', 'error');
+            }
+          });
+        }
+
+        const userLoginForm = document.getElementById('user-login-form');
+        if (userLoginForm) {
+          userLoginForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const username = document.getElementById('user-username').value.trim();
+            const password = document.getElementById('user-password').value;
+            const users = getData(STORAGE_KEYS.USERS, []);
+            const found = users.find(function (u) {
+              return u.username.toLowerCase() === username.toLowerCase() && u.password === password;
+            });
+            if (!found) {
+              showToast('Invalid username or password. Ask Admin to create your account.', 'error');
+              return;
+            }
+            state.currentUser = found;
+            state.checkoutCart = [];
+            safeSessionSet(SESSION_KEYS.USER, JSON.stringify(found));
+            showToast('Welcome, ' + found.fullName + '!', 'success');
+            handleRoute();
+          });
+        }
+
+        const editMedForm = document.getElementById('edit-med-form');
+        if (editMedForm) {
+          editMedForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-med-id').value;
+            const name = document.getElementById('edit-med-name').value.trim();
+            const pack = document.getElementById('edit-med-pack').value.trim() || '10 Tabs';
+            const pcsPerPack = Math.max(1, parseInt(document.getElementById('edit-med-pcs').value, 10) || 10);
+            const mfg = document.getElementById('edit-med-mfg').value.trim();
+            const batch = document.getElementById('edit-med-batch').value.trim();
+            const expDt = document.getElementById('edit-med-expdt').value.trim();
+            const hsn = document.getElementById('edit-med-hsn').value.trim();
+            const qty = Math.max(0, parseInt(document.getElementById('edit-med-qty').value, 10) || 0);
+            const loose = Math.max(0, parseInt(document.getElementById('edit-med-loose').value, 10) || 0);
+            const mrp = parseFloat(document.getElementById('edit-med-mrp').value);
+            const discPercent = parseFloat(document.getElementById('edit-med-disc').value);
+            const gstPercent = parseFloat(document.getElementById('edit-med-gst').value);
+
+            const meds = getMedicines();
+            const med = meds.find(function (m) { return m.id === id; });
+            if (med) {
+              med.name = name;
+              med.pack = pack;
+              med.pcsPerPack = pcsPerPack;
+              med.mfg = mfg;
+              med.batch = batch;
+              med.expDt = expDt;
+              med.hsn = hsn;
+              med.quantity = qty;
+              med.loosePieces = loose;
+              med.mrp = mrp;
+              med.discPercent = discPercent;
+              med.gstPercent = gstPercent;
+              med.updatedAt = new Date().toISOString();
+              setData(STORAGE_KEYS.MEDICINES, meds);
+              showToast('Updated "' + name + '".', 'indigo');
+            }
+            closeEditMedicineModal();
+            renderAdminTab();
+          });
+        }
+
+        const confirmOkBtn = document.getElementById('confirm-ok-btn');
+        if (confirmOkBtn) {
+          confirmOkBtn.addEventListener('click', function () {
+            if (typeof confirmCallback === 'function') confirmCallback();
+            closeConfirmModal();
+          });
+        }
+
+        if (safeSessionGet(SESSION_KEYS.ADMIN) === 'true') {
+          state.adminLoggedIn = true;
+        }
+
+        const savedUserRaw = safeSessionGet(SESSION_KEYS.USER);
+        if (savedUserRaw) {
+          try {
+            const parsed = JSON.parse(savedUserRaw);
+            const users = getData(STORAGE_KEYS.USERS, []);
+            const valid = users.find(function (u) { return u.id === parsed.id; });
+            if (valid) state.currentUser = valid;
+          } catch (e) {
+            safeSessionRemove(SESSION_KEYS.USER);
+          }
+        }
+
+        handleRoute();
+      } catch (err) {
+        console.error('Initialization error:', err);
+      }
+    }
+
+    if (document.readyState !== 'loading') {
+      initApp();
+    } else {
+      window.addEventListener('DOMContentLoaded', initApp);
+    }
+  </script>
+</body>
+</html>
